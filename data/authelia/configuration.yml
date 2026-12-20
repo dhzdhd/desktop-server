@@ -40,9 +40,7 @@ access_control:
       subject: "group:admins"
       policy: "two_factor"
     - domain:
-        - "media.dhzdhd.dev"
         - "home.dhzdhd.dev"
-        - "link.dhzdhd.dev"
       subject: ["group:admins", "group:users"]
       policy: "two_factor"
 
@@ -193,6 +191,50 @@ identity_providers:
         access_token_signed_response_alg: "none"
         userinfo_signed_response_alg: "none"
         token_endpoint_auth_method: "client_secret_post"
+
+      - client_id: '{{ env "IMMICH_OIDC_CLIENT_ID" }}'
+        client_name: Immich
+        client_secret: '{{ env "IMMICH_OIDC_CLIENT_DIGEST" }}'
+        public: false
+        authorization_policy: "two_factor"
+        require_pkce: true
+        pkce_challenge_method: "S256"
+        redirect_uris:
+          - "https://media.dhzdhd.dev/auth/login"
+          - "https://media.dhzdhd.dev/user-settings"
+          - "app.immich:///oauth-callback"
+        scopes:
+          - "openid"
+          - "profile"
+          - "email"
+        grant_types:
+          - "authorization_code"
+        response_types:
+          - "code"
+        access_token_signed_response_alg: "none"
+        userinfo_signed_response_alg: "none"
+        token_endpoint_auth_method: "client_secret_basic"
+
+      - client_id: '{{ env "KUTT_OIDC_CLIENT_ID" }}'
+        client_name: Kutt
+        client_secret: '{{ env "KUTT_OIDC_CLIENT_DIGEST" }}'
+        public: false
+        authorization_policy: "two_factor"
+        require_pkce: true
+        pkce_challenge_method: "S256"
+        redirect_uris:
+          - "https://link.dhzdhd.dev/api/auth/oidc/callback"
+        scopes:
+          - "openid"
+          - "profile"
+          - "email"
+        grant_types:
+          - "authorization_code"
+        response_types:
+          - "code"
+        access_token_signed_response_alg: "none"
+        userinfo_signed_response_alg: "none"
+        token_endpoint_auth_method: "client_secret_basic"
 
 # https://www.authelia.com/configuration/miscellaneous/logging/
 log:
