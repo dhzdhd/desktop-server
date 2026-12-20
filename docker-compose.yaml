@@ -96,7 +96,6 @@ services:
     container_name: papra
     image: ghcr.io/papra-hq/papra:latest-root
     labels:
-      - "traefik.http.routers.doc.middlewares=authelia@file"
       - "traefik.http.services.doc.loadbalancer.server.port=1221"
     networks:
       - proxy
@@ -114,8 +113,6 @@ services:
   vault:
     container_name: vaultwarden
     image: vaultwarden/server:latest
-    labels:
-      - "traefik.http.routers.vault.middlewares=authelia@file"
     networks:
       - proxy
     environment:
@@ -269,8 +266,6 @@ services:
       - proxy
     env_file:
       - .env
-    labels:
-      - "traefik.http.routers.grafana.middlewares=authelia@file"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./data/grafana/provisioning:/etc/grafana/provisioning

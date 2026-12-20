@@ -42,10 +42,7 @@ access_control:
     - domain:
         - "media.dhzdhd.dev"
         - "home.dhzdhd.dev"
-        - "doc.dhzdhd.dev"
         - "link.dhzdhd.dev"
-        - "grafana.dhzdhd.dev"
-        - "vault.dhzdhd.dev"
       subject: ["group:admins", "group:users"]
       policy: "two_factor"
 
