@@ -4,27 +4,15 @@ terraform {
       source  = "hashicorp/tls"
       version = "~> 4"
     }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2"
+    }
     azurerm = {
       source  = "hashicorp/azurerm"
       version = ">=4.39"
     }
-    cloudflare = {
-      source  = "cloudflare/cloudflare"
-      version = "~> 5"
-    }
-    ansible = {
-      source  = "ansible/ansible"
-      version = "~> 1"
-    }
   }
-}
-
-provider "azurerm" {
-  features {}
-
-  resource_provider_registrations = "none"
-  disable_correlation_request_id  = true
-  disable_terraform_partner_id    = true
 }
 
 resource "tls_private_key" "ssh_key" {
@@ -148,75 +136,4 @@ resource "azurerm_linux_virtual_machine" "vm" {
     sku       = "22_04-lts"
     version   = "latest"
   }
-}
-
-resource "cloudflare_dns_record" "www" {
-  zone_id = "137d6017a29b7feb91abcc9840b375b3"
-  name    = "dhzdhd.dev"
-  ttl     = 3600
-  type    = "A"
-  content = azurerm_public_ip.public_ip.ip_address
-  proxied = false
-}
-
-resource "ansible_group" "local" {
-  name      = "local"
-  children  = []
-  variables = {}
-}
-
-resource "ansible_group" "server" {
-  name      = "server"
-  children  = []
-  variables = {}
-}
-
-resource "ansible_host" "local" {
-  name   = "local"
-  groups = [ansible_group.local.name]
-}
-
-resource "ansible_host" "server" {
-  name   = "server"
-  groups = [ansible_group.server.name]
-}
-
-resource "ansible_playbook" "local" {
-  playbook   = "../ansible/playbooks/local.yml"
-  name       = "localhost"
-  groups     = ["local"]
-  replayable = true
-  check_mode = false
-  verbosity  = 4
-  extra_vars = {
-    ansible_hostname   = "localhost"
-    ansible_connection = "local"
-  }
-  var_files = ["../ansible/vars/env.yml", "../ansible/vars/files.yml"]
-
-  depends_on = [
-    azurerm_linux_virtual_machine.vm,
-    cloudflare_dns_record.www,
-    ansible_host.local,
-    ansible_host.server
-  ]
-}
-
-resource "ansible_playbook" "server" {
-  playbook   = "../ansible/playbooks/server.yml"
-  name       = azurerm_public_ip.public_ip.ip_address
-  groups     = ["server"]
-  replayable = true
-  check_mode = false
-  verbosity  = 4
-  extra_vars = {
-    ansible_user                 = var.user
-    ansible_ssh_private_key_file = var.priv_key_path
-    ansible_ssh_common_args      = "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
-  }
-  var_files = ["../ansible/vars/env.yml", "../ansible/vars/files.yml"]
-
-  depends_on = [
-    ansible_playbook.local
-  ]
 }

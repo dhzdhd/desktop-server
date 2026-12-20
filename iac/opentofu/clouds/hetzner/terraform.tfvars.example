@@ -1,0 +1,6 @@
+prefix        = "dhzdhd"
+location      = "nbg1"
+server_type   = "cx23"
+pub_key_path  = "~/.ssh/hetzner.pub"
+priv_key_path = "~/.ssh/hetzner"
+user          = "dhzdhd"

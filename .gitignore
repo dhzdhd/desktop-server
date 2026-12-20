@@ -46,6 +46,8 @@ data/grafana/provisioning/*
 
 .terraform/
 *.tfstate*
+*.tfvars
+!*.tfvars.example
 .ansible/
 
 !data/traefik/
