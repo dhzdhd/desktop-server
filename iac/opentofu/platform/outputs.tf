@@ -1,0 +1,7 @@
+output "bucket_name" {
+  value = b2_bucket.backups.bucket_name
+}
+
+output "env_file" {
+  value = abspath(local.env_path)
+}

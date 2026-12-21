@@ -45,6 +45,9 @@ data/grafana/provisioning/*
 
 .terraform/
 *.tfstate*
+iac/opentofu/platform/digests/
+.backend.s3.tfbackend
+iac/opentofu/.env
 *.tfvars
 !*.tfvars.example
 .ansible/
