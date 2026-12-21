@@ -4,6 +4,8 @@ services:
     image: traefik:v3.7
     env_file:
       - .env
+    environment:
+      - TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_EMAIL=${EMAIL}
     ports:
       - "80:80"
       - "443:443"
@@ -20,7 +22,7 @@ services:
 
   db_postgres:
     container_name: db_postgres
-    image: tensorchord/pgvecto-rs:pg16-v0.2.0
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
     environment:
       - PGDATA=/var/lib/postgresql/data/pgdata
     networks:
@@ -182,23 +184,26 @@ services:
 
   # Media server
   media:
-    container_name: immich
-    image: altran1502/immich-server:release
+    container_name: immich_server
+    image: ghcr.io/immich-app/immich-server:v4.0.1
     labels:
       - "traefik.http.services.media.loadbalancer.server.port=2283"
     environment:
       - TZ=Asia/Kolkata
-      - DB_PASSWORD=${IMMICH_DB_PASSWORD}
+      - DB_HOSTNAME=db_postgres
       - DB_USERNAME=${IMMICH_DB_USERNAME}
+      - DB_PASSWORD=${IMMICH_DB_PASSWORD}
       - DB_DATABASE_NAME=${IMMICH_DB_DATABASE_NAME}
-      - DB_HOSTNAME=${IMMICH_DB_HOSTNAME}
+      - REDIS_HOSTNAME=redis
+      - IMMICH_MACHINE_LEARNING_ENABLED=false
     env_file:
       - .env
     networks:
       - proxy
       - internal
     volumes:
-      - ./data/immich/media:/usr/src/app/upload
+      - ./data/immich/media:/data
+      - ./data/immich/cache:/cache
       - /etc/localtime:/etc/localtime:ro
     depends_on:
       - redis
@@ -230,6 +235,8 @@ services:
   node_exporter:
     container_name: node_exporter
     image: quay.io/prometheus/node-exporter:latest
+    labels:
+      - "traefik.enable=false"
     networks:
       - metrics
     command:
@@ -245,6 +252,8 @@ services:
   cadvisor:
     container_name: cadvisor
     image: gcr.io/cadvisor/cadvisor:latest
+    labels:
+      - "traefik.enable=false"
     networks:
       - metrics
     volumes:

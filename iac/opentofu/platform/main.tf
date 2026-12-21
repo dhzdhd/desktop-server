@@ -114,7 +114,7 @@ locals {
     VAULTWARDEN_SSO_ENABLED      = "true"
     VAULTWARDEN_SSO_ONLY         = "false"
     VAULTWARDEN_SSO_CLIENT_ID    = "vaultwarden"
-    VAULTWARDEN_SSO_CLIENT_DIGEST = data.external.digest["vaultwarden"].result.digest
+    VAULTWARDEN_SSO_CLIENT_DIGEST = replace(data.external.digest["vaultwarden"].result.digest, "$", "$$")
     VAULTWARDEN_SSO_CLIENT_SECRET = random_password.secret["vaultwarden_oidc"].result
     VAULTWARDEN_SSO_AUTHORITY    = "https://auth.${var.domain}"
     VAULTWARDEN_SSO_SCOPES       = "openid profile email offline_access"
@@ -125,7 +125,7 @@ locals {
     KUTT_DB_NAME            = "kutt"
     KUTT_DB_USER            = "kutt"
     KUTT_OIDC_CLIENT_ID     = "kutt"
-    KUTT_OIDC_CLIENT_DIGEST = data.external.digest["kutt"].result.digest
+    KUTT_OIDC_CLIENT_DIGEST = replace(data.external.digest["kutt"].result.digest, "$", "$$")
     KUTT_OIDC_CLIENT_SECRET = random_password.secret["kutt_oidc"].result
     KUTT_OIDC_SCOPE         = "openid profile email"
     KUTT_OIDC_ENABLED       = "true"
@@ -139,7 +139,7 @@ locals {
     IMMICH_DB_DATABASE_NAME   = "immich"
     IMMICH_DB_HOSTNAME        = "db_postgres"
     IMMICH_OIDC_CLIENT_ID     = "immich"
-    IMMICH_OIDC_CLIENT_DIGEST = data.external.digest["immich"].result.digest
+    IMMICH_OIDC_CLIENT_DIGEST = replace(data.external.digest["immich"].result.digest, "$", "$$")
 
     GF_PLUGINS_PREINSTALL                 = "grafana-clock-panel,grafana-simple-json-datasource"
     GF_SERVER_ROOT_URL                    = "https://grafana.${var.domain}"
@@ -147,7 +147,7 @@ locals {
     GF_AUTH_GENERIC_OAUTH_NAME            = "Authelia"
     GF_AUTH_GENERIC_OAUTH_ICON            = "signin"
     GF_AUTH_GENERIC_OAUTH_CLIENT_ID       = "grafana"
-    GF_AUTH_GENERIC_OAUTH_CLIENT_DIGEST   = data.external.digest["grafana"].result.digest
+    GF_AUTH_GENERIC_OAUTH_CLIENT_DIGEST   = replace(data.external.digest["grafana"].result.digest, "$", "$$")
     GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET   = random_password.secret["grafana_oidc"].result
     GF_AUTH_GENERIC_OAUTH_SCOPES          = "openid profile email groups"
     GF_AUTH_GENERIC_OAUTH_EMPTY_SCOPES    = "false"
@@ -174,7 +174,7 @@ locals {
       scopes          = ["openid", "profile", "email"]
     }])}'"
     PAPRA_AUTH_OIDC_CLIENT_ID     = "papra"
-    PAPRA_AUTH_OIDC_CLIENT_DIGEST = data.external.digest["papra"].result.digest
+    PAPRA_AUTH_OIDC_CLIENT_DIGEST = replace(data.external.digest["papra"].result.digest, "$", "$$")
     PAPRA_AUTH_OIDC_CLIENT_SECRET = random_password.secret["papra_oidc"].result
 
     BACKREST_B2_BUCKET   = b2_bucket.backups.bucket_name

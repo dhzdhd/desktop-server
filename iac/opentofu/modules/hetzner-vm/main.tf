@@ -22,13 +22,13 @@ resource "tls_private_key" "ssh_key" {
 
 resource "local_file" "private_key" {
   content         = tls_private_key.ssh_key.private_key_pem
-  filename        = var.priv_key_path
+  filename        = pathexpand(var.priv_key_path)
   file_permission = "0600"
 }
 
 resource "local_file" "public_key" {
   content         = tls_private_key.ssh_key.public_key_openssh
-  filename        = var.pub_key_path
+  filename        = pathexpand(var.pub_key_path)
   file_permission = "0644"
 }
 
@@ -38,11 +38,10 @@ resource "hcloud_ssh_key" "ssh_key" {
 }
 
 resource "hcloud_primary_ip" "public_ip" {
-  name          = "${var.prefix}-public-ip"
-  type          = "ipv4"
-  location      = var.location
-  assignee_type = "server"
-  auto_delete   = false
+  name        = "${var.prefix}-public-ip"
+  type        = "ipv4"
+  location    = var.location
+  auto_delete = false
 }
 
 resource "hcloud_server" "vm" {

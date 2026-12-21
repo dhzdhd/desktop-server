@@ -90,6 +90,7 @@
         name: sqlite3
 
     - name: Create backup dumps directory
+      become: true
       ansible.builtin.file:
         path: "/home/{{ username }}/server/data/backups"
         state: directory
