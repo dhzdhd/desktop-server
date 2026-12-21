@@ -41,3 +41,7 @@ if [ -n "$POSTGRES_MULTIPLE_DATABASES" ]; then
 
 	echo "Multiple databases created"
 fi
+
+if [ -n "${IMMICH_DB_DATABASE_NAME:-}" ]; then
+	psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" -d "$IMMICH_DB_DATABASE_NAME" -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS vchord CASCADE;"
+fi
