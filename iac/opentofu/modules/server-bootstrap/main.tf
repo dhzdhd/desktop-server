@@ -11,6 +11,14 @@ terraform {
   }
 }
 
+resource "terraform_data" "galaxy" {
+  triggers_replace = filesha256("${path.module}/../../../ansible/requirements.yml")
+
+  provisioner "local-exec" {
+    command = "ansible-galaxy install -r ${path.module}/../../../ansible/requirements.yml"
+  }
+}
+
 resource "cloudflare_dns_record" "www" {
   zone_id = var.cloudflare_zone_id
   name    = var.domain
@@ -59,6 +67,7 @@ resource "ansible_playbook" "local" {
   ]
 
   depends_on = [
+    terraform_data.galaxy,
     cloudflare_dns_record.www,
     ansible_host.local,
     ansible_host.server

@@ -1,5 +1,5 @@
 files:
-  - src: "../../../.env"
+  - src: "{{ playbook_dir }}/../../../.env"
     dest: ".env"
-  - src: "../../../data/authelia/users.yml"
+  - src: "{{ playbook_dir }}/../../../data/authelia/users.yml"
     dest: "data/authelia/users.yml"
