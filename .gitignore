@@ -19,8 +19,6 @@ data/homepage/logs
 hosts
 
 .env
-env/*.env
-!env/*.example.env
 
 # Authelia
 !data/authelia/
