@@ -1,28 +1,118 @@
 # desktop-server
 
-The docker compose configuration for the server setup I use in my desktop/server/laptop/Raspberry Pi
+Docker Compose setup for a personal server on Hetzner, provisioned with OpenTofu, configured with Ansible, and backed up to Backblaze B2.
 
-## Applications used
+## Services
 
-- Homepage - a dashboard web app
-- Portainer - a Docker monitoring service
-- PgAdmin - a PostgreSQL dashboard app
-- PostgreSQL - a SQL database
+| Service                 | Host                                       | Purpose                                               | Login    |
+| ----------------------- | ------------------------------------------ | ----------------------------------------------------- | -------- |
+| Traefik                 | `traefik.dhzdhd.dev`                       | Reverse proxy, TLS (Let's Encrypt via Cloudflare DNS) | Authelia |
+| Authelia                | `auth.dhzdhd.dev`                          | Identity provider (OIDC) and forward auth             |          |
+| Homepage                | `home.dhzdhd.dev`                          | Dashboard                                             | Authelia |
+| Papra                   | `doc.dhzdhd.dev`                           | Document archive                                      | OIDC     |
+| Vaultwarden             | `vault.dhzdhd.dev`                         | Password manager                                      | OIDC     |
+| Kutt                    | `link.dhzdhd.dev`                          | URL shortener                                         | OIDC     |
+| Immich                  | `media.dhzdhd.dev`                         | Photos                                                | OIDC     |
+| Dufs                    | `fs.dhzdhd.dev`                            | WebDAV file server                                    | Authelia |
+| Grafana                 | `grafana.dhzdhd.dev`                       | Dashboards                                            | OIDC     |
+| Prometheus, Loki, Alloy | `prometheus.`, `loki.`, `alloy.dhzdhd.dev` | Metrics, logs, collector                              | Authelia |
+| Backrest                | `backup.dhzdhd.dev`                        | Backup UI and scheduler (restic to B2)                | Authelia |
 
-## VM Details
-
-- EC2 ARM t4g.small instance (IPv6 only)
-- EBS GP3 15GB @ 3000 IOPS
-- 8$ / month
+Supporting containers: Postgres (Authelia, Kutt, Immich databases), Redis, node_exporter, cAdvisor.
 
 ## Setup
 
-### General
+### Prerequisites
 
-- Run `setup.ps1`
+Run the infrastructure steps on a Linux machine with Docker and `bash`. OpenTofu and Ansible don't need to be installed on the host: they run inside the `iac/opentofu/Dockerfile` image through `iac/opentofu/tofu-docker.sh`. Your user must be in the `docker` group (`sudo usermod -aG docker $USER`, then log in again).
 
-### Services
+- A Hetzner Cloud API token (`HCLOUD_TOKEN`).
+- A Cloudflare API token with DNS edit rights.
+- A Backblaze B2 master application key (`B2_APPLICATION_KEY_ID`, `B2_APPLICATION_KEY`). The platform root uses it to create the backup bucket and key.
+- A B2 bucket for OpenTofu state, plus an application key scoped to it. Its endpoint looks like `s3.us-west-004.backblazeb2.com`.
+- A Gmail address and app password (Authelia sends email through it).
 
-- Homepage
-  - Follow [gist](https://gist.github.com/styblope/dc55e0ad2a9848f2cc3307d4819d819f)
-- Run `docker compose up -d` to start all servers
+### 1. OpenTofu state (Backblaze B2)
+
+Copy `iac/opentofu/.example.env` to `iac/opentofu/.env` and fill in:
+
+- `TF_STATE_BUCKET`, `TF_STATE_ENDPOINT`
+- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (the state key)
+- `B2_APPLICATION_KEY_ID`, `B2_APPLICATION_KEY` (the master key)
+- `HCLOUD_TOKEN`, `CLOUDFLARE_API_TOKEN`
+
+State is kept per root, under `platform/`, `clouds/hetzner/`, and `clouds/azure/`. There is no state locking, since B2 doesn't support it, so run applies from one machine only.
+
+OpenTofu runs in the container. The container loads `iac/opentofu/.env` itself and mounts the repo at its real path, so relative paths such as the root `.env` still resolve. It also mounts `~/.ssh` (the Hetzner key is written there) and the Docker socket, which the digest step uses. The wrapper disables SELinux labels for that container so it can reach the socket.
+
+### 2. Platform root (backup bucket, secrets)
+
+Add these to the root `.env` before the first apply. OpenTofu refuses to run until they're set:
+
+- `AUTHELIA_NOTIFIER_SMTP_USERNAME`, `AUTHELIA_NOTIFIER_SMTP_PASSWORD`
+- `CF_DNS_API_TOKEN`
+- `EMAIL` (Let's Encrypt contact)
+
+Then:
+
+```sh
+cd iac/opentofu
+./tofu-docker.sh . ./tofu-init.sh platform
+./tofu-docker.sh platform tofu plan
+./tofu-docker.sh platform tofu apply
+```
+
+This creates the B2 backup bucket and Backrest's key, and generates the rest of the root `.env`: random secrets, database names and passwords, OIDC client secrets, and `pbkdf2-sha512` digests. Digests are produced and checked with Authelia's own image (`authelia/authelia:4.39`) through `platform/scripts/pbkdf2_digest.py`, so Docker must be running. The generated values are stable across applies.
+
+> [!WARNING]
+> Back up the root `.env` somewhere outside this server. It holds `BACKREST_REPO_PASSWORD`, the restic repo password. Without it, the Backblaze backups can't be decrypted or restored. The OpenTofu state for `platform/` (in B2 under `platform/terraform.tfstate`) also contains this password, so keep that bucket and its key safe too.
+
+### 3. Hetzner server
+
+```sh
+cd iac/opentofu
+./tofu-docker.sh . ./tofu-init.sh clouds/hetzner
+./tofu-docker.sh clouds/hetzner tofu plan
+./tofu-docker.sh clouds/hetzner tofu apply
+```
+
+This creates a CX23 in `nbg1` running Ubuntu 24.04, a firewall (22, 80, 443), a primary IP, a `dhzdhd` user with sudo, and a new SSH keypair at `~/.ssh/hetzner`. It also updates the Cloudflare `dhzdhd.dev` A record and runs the Ansible playbooks against the server.
+
+### 4. Authelia users
+
+Create `data/authelia/users.yml` (see `data/authelia/users.sample.yml`), with an Argon2 hash for each user:
+
+```sh
+docker run --rm authelia/authelia:4.39 authelia crypto hash generate argon2 --password 'your-password'
+```
+
+Ansible copies this file to the server.
+
+### 5. Deploy
+
+The Ansible playbook runs as part of step 3. It:
+
+- installs Docker, `sqlite3`, and `python3-cryptography`
+- copies `.env` and `users.yml`
+- creates the Authelia OIDC signing key on the server (`data/authelia/secrets/oidc/jwks/private.pem`, generated once)
+- starts the stack with `docker compose`
+- sets the server timezone to UTC
+- schedules two daily dumps at 21:00 UTC (02:30 IST): Postgres (`pg_dumpall`) and Vaultwarden (`sqlite3 .backup`)
+
+### 6. Manual steps after deploy
+
+- **Immich:** in Immich's OAuth settings, set issuer `https://auth.dhzdhd.dev`, client ID `immich`, scope `openid profile email`, and token auth method `client_secret_basic`. For the client secret, run `./tofu-docker.sh platform tofu output -raw immich_oidc_secret` in `iac/opentofu`. Only the digest is in `.env`, since Authelia stores the hash and Immich needs the plaintext.
+- **Kutt:** verify the OIDC callback path (`https://link.dhzdhd.dev/api/auth/oidc/callback`) against Kutt's source on first login. Authelia logs the expected redirect URI if it doesn't match.
+- **Backrest:** open `backup.dhzdhd.dev` and check that the repo and plan loaded from `data/backrest/external-config.json`. The plan runs daily at 21:30 UTC (03:00 IST) and keeps the last 5 snapshots.
+
+## Backups
+
+All backup schedules run on UTC.
+
+| What                        | Where                              | When (UTC)         | When (IST)  |
+| --------------------------- | ---------------------------------- | ------------------ | ----------- |
+| Postgres dump               | `data/backups/postgres.sql`        | 21:00 daily (cron) | 02:30 daily |
+| Vaultwarden database        | `data/backups/vaultwarden.sqlite3` | 21:00 daily (cron) | 02:30 daily |
+| Backblaze upload (Backrest) | B2, restic, encrypted              | 21:30 daily        | 03:00 daily |
+
+The Backrest upload covers Vaultwarden, Papra, dufs, Immich media, Authelia, Traefik certificates, Homepage, Kutt, Backrest config, the dumps, `.env`, and Grafana. It keeps the last 5 snapshots.
