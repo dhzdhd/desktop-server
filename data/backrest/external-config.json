@@ -34,8 +34,8 @@
         "/backup/backrest"
       ],
       "schedule": {
-        "cron": "0 3 * * *",
-        "clock": "CLOCK_LOCAL"
+        "cron": "30 21 * * *",
+        "clock": "CLOCK_UTC"
       },
       "retention": {
         "policyKeepLastN": 5

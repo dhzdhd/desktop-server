@@ -79,6 +79,11 @@
       community.docker.docker_compose_v2:
         project_src: "/home/{{ username }}/server"
 
+    - name: Set server timezone to UTC
+      become: true
+      community.general.timezone:
+        name: UTC
+
     - name: Install sqlite3 for database backups
       become: true
       ansible.builtin.apt:
@@ -91,7 +96,7 @@
         owner: "{{ username }}"
         mode: "0700"
 
-    # Cron runs in UTC: 21:00 UTC is 02:30 IST, before the Backrest run at 03:00 IST
+    # All backup times are UTC: dumps at 21:00 UTC (02:30 IST), Backrest at 21:30 UTC (03:00 IST)
     - name: Schedule daily Postgres dump
       become: true
       ansible.builtin.cron:

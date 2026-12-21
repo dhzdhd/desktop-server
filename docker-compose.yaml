@@ -316,7 +316,7 @@ services:
       - proxy
       - backup
     environment:
-      - TZ=Asia/Kolkata
+      - TZ=UTC
       - BACKREST_DATA=/data
       - BACKREST_CONFIG=/config/config.json
       - BACKREST_EXTERNAL_CONFIG=/etc/backrest/external-config.json
