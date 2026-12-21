@@ -39,6 +39,27 @@
         dest: "/home/{{ username }}/server/{{ item.dest }}"
       loop: "{{ files }}"
 
+    - name: Install python cryptography for openssl modules
+      become: true
+      ansible.builtin.apt:
+        name: python3-cryptography
+
+    - name: Create Authelia OIDC signing key directory
+      ansible.builtin.file:
+        path: "/home/{{ username }}/server/data/authelia/secrets/oidc/jwks"
+        state: directory
+        owner: "{{ username }}"
+        mode: "0700"
+
+    # Generated once; openssl_privatekey leaves an existing key untouched
+    - name: Generate Authelia OIDC signing key
+      community.crypto.openssl_privatekey:
+        path: "/home/{{ username }}/server/data/authelia/secrets/oidc/jwks/private.pem"
+        type: RSA
+        size: 4096
+        owner: "{{ username }}"
+        mode: "0600"
+
     # Do not follow docker docs
     # https://github.com/nextcloud/all-in-one/blob/main/docker-ipv6-support.md
     - name: Setup IPv6 in docker
