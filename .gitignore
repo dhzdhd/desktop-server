@@ -61,3 +61,7 @@ data/alloy/*
 !data/loki/
 data/loki/*
 !data/loki/config.yaml
+
+!data/backrest/
+data/backrest/*
+!data/backrest/external-config.json

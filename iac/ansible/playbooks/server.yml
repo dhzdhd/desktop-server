@@ -78,3 +78,34 @@
       become: true
       community.docker.docker_compose_v2:
         project_src: "/home/{{ username }}/server"
+
+    - name: Install sqlite3 for database backups
+      become: true
+      ansible.builtin.apt:
+        name: sqlite3
+
+    - name: Create backup dumps directory
+      ansible.builtin.file:
+        path: "/home/{{ username }}/server/data/backups"
+        state: directory
+        owner: "{{ username }}"
+        mode: "0700"
+
+    # Cron runs in UTC: 21:00 UTC is 02:30 IST, before the Backrest run at 03:00 IST
+    - name: Schedule daily Postgres dump
+      become: true
+      ansible.builtin.cron:
+        name: "postgres dump"
+        user: root
+        minute: "0"
+        hour: "21"
+        job: 'docker exec db_postgres sh -c ''pg_dumpall -U "$POSTGRES_USER"'' > /home/{{ username }}/server/data/backups/postgres.sql.tmp && mv /home/{{ username }}/server/data/backups/postgres.sql.tmp /home/{{ username }}/server/data/backups/postgres.sql'
+
+    - name: Schedule daily Vaultwarden database backup
+      become: true
+      ansible.builtin.cron:
+        name: "vaultwarden backup"
+        user: root
+        minute: "0"
+        hour: "21"
+        job: 'sqlite3 /home/{{ username }}/server/data/vaultwarden/db.sqlite3 ".backup /home/{{ username }}/server/data/backups/vaultwarden.sqlite3"'

@@ -37,6 +37,7 @@ access_control:
         - "prometheus.dhzdhd.dev"
         - "alloy.dhzdhd.dev"
         - "loki.dhzdhd.dev"
+        - "backup.dhzdhd.dev"
       subject: "group:admins"
       policy: "two_factor"
     - domain:

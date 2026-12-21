@@ -1,0 +1,45 @@
+{
+  "instance": "dhzdhd-server",
+  "auth": {
+    "disabled": true
+  },
+  "repos": [
+    {
+      "id": "b2",
+      "uri": "b2:${BACKREST_B2_BUCKET}:server",
+      "password": "${BACKREST_REPO_PASSWORD}",
+      "env": [
+        "B2_ACCOUNT_ID=${BACKREST_B2_KEY_ID}",
+        "B2_ACCOUNT_KEY=${BACKREST_B2_KEY}"
+      ],
+      "autoInitialize": true
+    }
+  ],
+  "plans": [
+    {
+      "id": "daily",
+      "repo": "b2",
+      "paths": [
+        "/backup/authelia",
+        "/backup/vaultwarden",
+        "/backup/papra",
+        "/backup/dufs",
+        "/backup/immich",
+        "/backup/traefik",
+        "/backup/homepage",
+        "/backup/kutt",
+        "/backup/dumps",
+        "/backup/env",
+        "/backup/grafana",
+        "/backup/backrest"
+      ],
+      "schedule": {
+        "cron": "0 3 * * *",
+        "clock": "CLOCK_LOCAL"
+      },
+      "retention": {
+        "policyKeepLastN": 5
+      }
+    }
+  ]
+}

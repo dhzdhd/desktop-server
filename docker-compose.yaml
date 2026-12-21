@@ -305,6 +305,43 @@ services:
       - ./data/authelia:/etc/alloy/authelia:ro
     restart: unless-stopped
 
+  # Backups to Backblaze B2
+  backup:
+    container_name: backrest
+    image: ghcr.io/garethgeorge/backrest:v1.15.1
+    labels:
+      - "traefik.http.routers.backup.middlewares=authelia@file"
+      - "traefik.http.services.backup.loadbalancer.server.port=9898"
+    networks:
+      - proxy
+      - backup
+    environment:
+      - TZ=Asia/Kolkata
+      - BACKREST_DATA=/data
+      - BACKREST_CONFIG=/config/config.json
+      - BACKREST_EXTERNAL_CONFIG=/etc/backrest/external-config.json
+      - BACKREST_B2_BUCKET=${BACKREST_B2_BUCKET}
+      - BACKREST_B2_KEY_ID=${BACKREST_B2_KEY_ID}
+      - BACKREST_B2_KEY=${BACKREST_B2_KEY}
+      - BACKREST_REPO_PASSWORD=${BACKREST_REPO_PASSWORD}
+    volumes:
+      - ./data/backrest/external-config.json:/etc/backrest/external-config.json:ro
+      - ./data/backrest/config:/config
+      - ./data/backrest/cache:/data
+      - ./data/backrest/config:/backup/backrest:ro
+      - ./data/authelia:/backup/authelia:ro
+      - ./data/vaultwarden:/backup/vaultwarden:ro
+      - ./data/papra:/backup/papra:ro
+      - ./data/dufs:/backup/dufs:ro
+      - ./data/immich/media:/backup/immich:ro
+      - ./data/traefik/letsencrypt:/backup/traefik:ro
+      - ./data/homepage:/backup/homepage:ro
+      - ./data/kutt:/backup/kutt:ro
+      - ./data/backups:/backup/dumps:ro
+      - ./.env:/backup/env/.env:ro
+      - grafana_data:/backup/grafana:ro
+    restart: unless-stopped
+
 volumes:
   db_postgres:
   db_mysql:
@@ -314,6 +351,8 @@ volumes:
 networks:
   proxy:
     name: proxy
+  backup:
+    name: backup
   internal:
     name: internal
     internal: true
