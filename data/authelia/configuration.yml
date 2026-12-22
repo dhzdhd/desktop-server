@@ -38,6 +38,7 @@ access_control:
         - "alloy.dhzdhd.dev"
         - "loki.dhzdhd.dev"
         - "backup.dhzdhd.dev"
+        - "comics.dhzdhd.dev"
       subject: "group:admins"
       policy: "two_factor"
     - domain:
