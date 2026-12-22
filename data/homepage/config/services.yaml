@@ -3,40 +3,40 @@
 # https://gethomepage.dev/en/configs/services
 
 - Servers:
-      - Calibre Web:
-            icon: calibre.png
-            href: https://calibre.dhzdhd.dev
-            container: calibre
-            description: Ebook reader and converter
-
-      - Calibre Web:
-            icon: calibre-web.png
-            href: https://calibre-web.dhzdhd.dev
-            container: calibre-web
-            description: Calibre Web UI
-
       - VaultWarden:
             icon: bitwarden.png
-            href: https://vaultwarden.dhzdhd.dev
+            href: https://vault.dhzdhd.dev
             container: vaultwarden
             description: Custom Bitwarden server
 
       - Papra:
             icon: papra.png
-            href: https://papra.dhzdhd.dev
+            href: https://doc.dhzdhd.dev
             container: papra
             description: Document archiver
 
-      - Pihole:
-            icon: pihole.png
-            href: https://pihole.dhzdhd.dev
-            container: pihole
-            description: Ad blocking DNS resolver
+      - Immich:
+            icon: immich.png
+            href: https://media.dhzdhd.dev
+            container: immich_server
+            description: Photos
+
+      - Kutt:
+            icon: kutt.png
+            href: https://link.dhzdhd.dev
+            container: kutt
+            description: URL shortener
+
+      - Dufs:
+            icon: webdav.png
+            href: https://fs.dhzdhd.dev
+            container: dufs
+            description: WebDAV file server
 
 - Monitoring:
       - Authelia:
             icon: authelia.png
-            href: https://authelia.dhzdhd.dev
+            href: https://auth.dhzdhd.dev
             container: authelia
             description: Authelia auth server
 
@@ -64,8 +64,8 @@
             container: alloy
             description: Software to get data from multiple sources
 
-      - CAdvisor:
-            icon: cadvisor.png
-            href: https://cadvisor.dhzdhd.dev
-            container: cadvisor
-            description: Monitoring system for docker containers
+      - Backrest:
+            icon: backrest.png
+            href: https://backup.dhzdhd.dev
+            container: backrest
+            description: Backup UI for restic to Backblaze B2
