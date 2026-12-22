@@ -140,6 +140,7 @@ locals {
     IMMICH_DB_HOSTNAME        = "db_postgres"
     IMMICH_OIDC_CLIENT_ID     = "immich"
     IMMICH_OIDC_CLIENT_DIGEST = replace(data.external.digest["immich"].result.digest, "$", "$$")
+    IMMICH_CONFIG_OAUTH_CLIENT_SECRET = random_password.secret["immich_oidc"].result
 
     GF_PLUGINS_PREINSTALL                 = "grafana-clock-panel,grafana-simple-json-datasource"
     GF_SERVER_ROOT_URL                    = "https://grafana.${var.domain}"
