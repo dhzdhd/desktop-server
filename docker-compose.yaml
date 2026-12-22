@@ -90,7 +90,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ./data/homepage:/app/config
+      - ./data/homepage/config:/app/config
       - /var/run/docker.sock:/var/run/docker.sock
 
   # Document archiver
