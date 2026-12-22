@@ -115,3 +115,21 @@
         minute: "0"
         hour: "21"
         job: 'sqlite3 /home/{{ username }}/server/data/vaultwarden/db.sqlite3 ".backup /home/{{ username }}/server/data/backups/vaultwarden.sqlite3"'
+
+    - name: Schedule daily Tome database backup
+      become: true
+      ansible.builtin.cron:
+        name: "tome backup"
+        user: root
+        minute: "0"
+        hour: "21"
+        job: 'sqlite3 /home/{{ username }}/server/data/tome/tome.db ".backup /home/{{ username }}/server/data/backups/tome.sqlite3"'
+
+    - name: Schedule daily Karakeep database backup
+      become: true
+      ansible.builtin.cron:
+        name: "karakeep backup"
+        user: root
+        minute: "0"
+        hour: "21"
+        job: 'sqlite3 /home/{{ username }}/server/data/karakeep/db.db ".backup /home/{{ username }}/server/data/backups/karakeep.sqlite3"'

@@ -13,12 +13,15 @@ Docker Compose setup for a personal server on Hetzner, provisioned with OpenTofu
 | Vaultwarden             | `vault.dhzdhd.dev`                         | Password manager                                      | OIDC     |
 | Kutt                    | `link.dhzdhd.dev`                          | URL shortener                                         | OIDC     |
 | Immich                  | `media.dhzdhd.dev`                         | Photos                                                | OIDC     |
+| Tome                    | `books.dhzdhd.dev`                         | Ebook library and reader (SQLite)                     | OIDC     |
+| Karakeep                | `bookmarks.dhzdhd.dev`                     | Bookmarks and search (SQLite, Meilisearch)            | OIDC     |
+| Miniflux                | `rss.dhzdhd.dev`                           | RSS reader (Postgres)                                 | OIDC     |
 | Dufs                    | `fs.dhzdhd.dev`                            | WebDAV file server                                    | Authelia |
 | Grafana                 | `grafana.dhzdhd.dev`                       | Dashboards                                            | OIDC     |
 | Prometheus, Loki, Alloy | `prometheus.`, `loki.`, `alloy.dhzdhd.dev` | Metrics, logs, collector                              | Authelia |
 | Backrest                | `backup.dhzdhd.dev`                        | Backup UI and scheduler (restic to B2)                | Authelia |
 
-Supporting containers: Postgres (Authelia, Kutt, Immich databases), Redis, node_exporter, cAdvisor.
+Supporting containers: Postgres (Authelia, Kutt, Immich, Miniflux databases), Redis, Meilisearch (for Karakeep), node_exporter, cAdvisor.
 
 ## Setup
 
@@ -97,13 +100,7 @@ The Ansible playbook runs as part of step 3. It:
 - creates the Authelia OIDC signing key on the server (`data/authelia/secrets/oidc/jwks/private.pem`, generated once)
 - starts the stack with `docker compose`
 - sets the server timezone to UTC
-- schedules two daily dumps at 21:00 UTC (02:30 IST): Postgres (`pg_dumpall`) and Vaultwarden (`sqlite3 .backup`)
-
-### 6. Manual steps after deploy
-
-- **Immich:** in Immich's OAuth settings, set issuer `https://auth.dhzdhd.dev`, client ID `immich`, scope `openid profile email`, and token auth method `client_secret_basic`. For the client secret, run `./tofu-docker.sh platform tofu output -raw immich_oidc_secret` in `iac/opentofu`. Only the digest is in `.env`, since Authelia stores the hash and Immich needs the plaintext.
-- **Kutt:** verify the OIDC callback path (`https://link.dhzdhd.dev/api/auth/oidc/callback`) against Kutt's source on first login. Authelia logs the expected redirect URI if it doesn't match.
-- **Backrest:** open `backup.dhzdhd.dev` and check that the repo and plan loaded from `data/backrest/external-config.json`. The plan runs daily at 21:30 UTC (03:00 IST) and keeps the last 5 snapshots.
+- schedules four daily dumps at 21:00 UTC (02:30 IST): Postgres (`pg_dumpall`), and SQLite `.backup` copies of Vaultwarden, Tome, and Karakeep
 
 ## Backups
 
@@ -113,6 +110,14 @@ All backup schedules run on UTC.
 | --------------------------- | ---------------------------------- | ------------------ | ----------- |
 | Postgres dump               | `data/backups/postgres.sql`        | 21:00 daily (cron) | 02:30 daily |
 | Vaultwarden database        | `data/backups/vaultwarden.sqlite3` | 21:00 daily (cron) | 02:30 daily |
+| Tome database               | `data/backups/tome.sqlite3`        | 21:00 daily (cron) | 02:30 daily |
+| Karakeep database           | `data/backups/karakeep.sqlite3`    | 21:00 daily (cron) | 02:30 daily |
 | Backblaze upload (Backrest) | B2, restic, encrypted              | 21:30 daily        | 03:00 daily |
 
-The Backrest upload covers Vaultwarden, Papra, dufs, Immich media, Authelia, Traefik certificates, Homepage, Kutt, Backrest config, the dumps, `.env`, and Grafana. It keeps the last 5 snapshots.
+The Backrest upload covers Vaultwarden, Papra, dufs, Immich media, Authelia, Traefik certificates, Homepage, Kutt, Tome (`data/tome`, including the books and covers), Karakeep (`data/karakeep`), Backrest config, the dumps, `.env`, and Grafana. It keeps the last 5 snapshots.
+
+Notes on the new services:
+
+- **Miniflux** has no separate file. Its data is in the `miniflux` Postgres database, which the `pg_dumpall` dump includes.
+- **Karakeep's Meilisearch index** (`data/karakeep/meilisearch`) is uploaded as-is.
+- **Karakeep's job queue** (`queue.db`) isn't dumped. It only holds pending background jobs, so losing it means some pending jobs (for example crawls) need to be started again.

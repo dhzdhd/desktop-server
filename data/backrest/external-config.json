@@ -28,6 +28,8 @@
         "/backup/traefik",
         "/backup/homepage",
         "/backup/kutt",
+        "/backup/tome",
+        "/backup/karakeep",
         "/backup/dumps",
         "/backup/env",
         "/backup/grafana",
