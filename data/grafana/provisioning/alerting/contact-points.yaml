@@ -1,0 +1,16 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: admin-alerts
+    receivers:
+      - uid: admin-email
+        type: email
+        settings:
+          addresses: ${AUTHELIA_NOTIFIER_SMTP_USERNAME}
+          singleEmail: false
+        disableResolveMessage: false
+      - uid: admin-discord
+        type: discord
+        settings:
+          url: ${DISCORD_WEBHOOK_URL}
+        disableResolveMessage: false

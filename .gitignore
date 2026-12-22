@@ -42,6 +42,7 @@ data/grafana/*
 data/grafana/provisioning/*
 !data/grafana/provisioning/dashboards/
 !data/grafana/provisioning/datasources/
+!data/grafana/provisioning/alerting/
 
 .terraform/
 *.tfstate*
