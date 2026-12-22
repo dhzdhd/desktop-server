@@ -1,0 +1,28 @@
+http:
+  middlewares:
+    sablier-tome:
+      plugin:
+        sablier:
+          sablierUrl: http://sablier:10000
+          group: tome
+          sessionDuration: 30m
+          blocking:
+            timeout: 1m
+
+    sablier-karakeep:
+      plugin:
+        sablier:
+          sablierUrl: http://sablier:10000
+          group: karakeep
+          sessionDuration: 15m
+          blocking:
+            timeout: 2m
+
+    sablier-immich:
+      plugin:
+        sablier:
+          sablierUrl: http://sablier:10000
+          group: immich
+          sessionDuration: 60m
+          blocking:
+            timeout: 2m

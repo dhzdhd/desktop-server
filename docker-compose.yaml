@@ -79,6 +79,21 @@ services:
       redis:
         condition: service_healthy
 
+  # On-demand container start/stop (scale to zero)
+  sablier:
+    container_name: sablier
+    image: sablierapp/sablier:1.22.1
+    command:
+      - start
+      - --provider.name=docker
+    labels:
+      - "traefik.enable=false"
+    networks:
+      - proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
   # Homepage
   home:
     container_name: homepage
@@ -190,6 +205,10 @@ services:
     image: ghcr.io/immich-app/immich-server:v4.0.1
     labels:
       - "traefik.http.services.media.loadbalancer.server.port=2283"
+      - "traefik.http.routers.media.middlewares=sablier-immich@file"
+      - "traefik.docker.allownonrunning=true"
+      - "sablier.enable=true"
+      - "sablier.group=immich"
     environment:
       - TZ=Asia/Kolkata
       - DB_HOSTNAME=db_postgres
@@ -227,6 +246,10 @@ services:
     image: ghcr.io/bndct-devops/tome:3.5.1
     labels:
       - "traefik.http.services.books.loadbalancer.server.port=8080"
+      - "traefik.http.routers.books.middlewares=sablier-tome@file"
+      - "traefik.docker.allownonrunning=true"
+      - "sablier.enable=true"
+      - "sablier.group=tome"
     environment:
       - TOME_TELEMETRY=false
       - TOME_PUBLIC_URL=https://books.dhzdhd.dev
@@ -252,6 +275,10 @@ services:
     image: ghcr.io/karakeep-app/karakeep:0.36.0
     labels:
       - "traefik.http.services.bookmarks.loadbalancer.server.port=3000"
+      - "traefik.http.routers.bookmarks.middlewares=sablier-karakeep@file"
+      - "traefik.docker.allownonrunning=true"
+      - "sablier.enable=true"
+      - "sablier.group=karakeep"
     environment:
       - DATA_DIR=/data
       - NEXTAUTH_URL=https://bookmarks.dhzdhd.dev
@@ -278,6 +305,10 @@ services:
   meilisearch:
     container_name: karakeep-meilisearch
     image: getmeili/meilisearch:v1.15.2
+    labels:
+      - "traefik.enable=false"
+      - "sablier.enable=true"
+      - "sablier.group=karakeep"
     environment:
       - MEILI_NO_ANALYTICS=true
       - MEILI_ENV=production
