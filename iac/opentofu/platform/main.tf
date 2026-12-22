@@ -112,7 +112,7 @@ locals {
     VAULTWARDEN_SIGNUPS_ALLOWED  = "false"
     VAULTWARDEN_ADMIN_TOKEN      = random_password.secret["vaultwarden_admin"].result
     VAULTWARDEN_SSO_ENABLED      = "true"
-    VAULTWARDEN_SSO_ONLY         = "false"
+    VAULTWARDEN_SSO_ONLY         = "true"
     VAULTWARDEN_SSO_CLIENT_ID    = "vaultwarden"
     VAULTWARDEN_SSO_CLIENT_DIGEST = replace(data.external.digest["vaultwarden"].result.digest, "$", "$$")
     VAULTWARDEN_SSO_CLIENT_SECRET = random_password.secret["vaultwarden_oidc"].result
@@ -145,6 +145,7 @@ locals {
     GF_PLUGINS_PREINSTALL                 = "grafana-clock-panel,grafana-simple-json-datasource"
     GF_SERVER_ROOT_URL                    = "https://grafana.${var.domain}"
     GF_AUTH_GENERIC_OAUTH_ENABLED         = "true"
+    GF_AUTH_DISABLE_LOGIN_FORM            = "true"
     GF_AUTH_GENERIC_OAUTH_NAME            = "Authelia"
     GF_AUTH_GENERIC_OAUTH_ICON            = "signin"
     GF_AUTH_GENERIC_OAUTH_CLIENT_ID       = "grafana"

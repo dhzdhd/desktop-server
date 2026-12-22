@@ -105,6 +105,7 @@ services:
       - APP_BASE_URL=${PAPRA_APP_BASE_URL}
       - AUTH_SECRET=${PAPRA_AUTH_SECRET}
       - AUTH_PROVIDERS_CUSTOMS=${PAPRA_AUTH_PROVIDERS_CUSTOMS}
+      - AUTH_PROVIDERS_EMAIL_IS_ENABLED=false
     env_file:
       - .env
     volumes:
@@ -152,6 +153,7 @@ services:
       - DB_NAME=${KUTT_DB_NAME}
       - DB_USER=${KUTT_DB_USER}
       - JWT_SECRET=${KUTT_JWT_SECRET}
+      - DISALLOW_LOGIN_FORM=true
     networks:
       - proxy
       - internal
@@ -202,7 +204,7 @@ services:
       - IMMICH_CONFIG_OAUTH_SCOPE=openid email profile
       - IMMICH_CONFIG_OAUTH_TOKEN_ENDPOINT_AUTH_METHOD=client_secret_basic
       - IMMICH_CONFIG_OAUTH_AUTO_REGISTER=true
-      - IMMICH_CONFIG_PASSWORD_LOGIN_ENABLED=true
+      - IMMICH_CONFIG_PASSWORD_LOGIN_ENABLED=false
     env_file:
       - .env
     networks:
