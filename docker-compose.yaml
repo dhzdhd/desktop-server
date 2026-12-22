@@ -1,7 +1,7 @@
 services:
   traefik:
     container_name: traefik
-    image: traefik:v3.7
+    image: traefik:v3.7.23
     env_file:
       - .env
     environment:
@@ -43,7 +43,7 @@ services:
 
   redis:
     container_name: redis
-    image: redis:alpine
+    image: redis:8.12.2-alpine
     restart: unless-stopped
     labels:
       - "traefik.enable=false"
@@ -58,7 +58,7 @@ services:
   # Authentication
   auth:
     container_name: authelia
-    image: authelia/authelia:4.39
+    image: authelia/authelia:4.39.28
     user: 1000:1000
     networks:
       - proxy
@@ -82,7 +82,7 @@ services:
   # Homepage
   home:
     container_name: homepage
-    image: ghcr.io/gethomepage/homepage:latest
+    image: ghcr.io/gethomepage/homepage:v2.10.0
     labels:
       - "traefik.http.routers.home.middlewares=authelia@file"
     networks:
@@ -96,7 +96,7 @@ services:
   # Document archiver
   doc:
     container_name: papra
-    image: ghcr.io/papra-hq/papra:latest-root
+    image: ghcr.io/papra-hq/papra@sha256:2397efe1ef8372f8269caf8aca429654c23ace69bfa24e32fb7a02ed61f1c138
     labels:
       - "traefik.http.services.doc.loadbalancer.server.port=1221"
     networks:
@@ -115,7 +115,7 @@ services:
   # Password manager
   vault:
     container_name: vaultwarden
-    image: vaultwarden/server:latest
+    image: vaultwarden/server:1.38.0
     networks:
       - proxy
     environment:
@@ -139,7 +139,7 @@ services:
   # URL shortener
   link:
     container_name: kutt
-    image: kutt/kutt:latest
+    image: kutt/kutt:v3.2.7
     labels:
       - "traefik.http.services.link.loadbalancer.server.port=3000"
     environment:
@@ -171,7 +171,7 @@ services:
   # File server with webdav support
   fs:
     container_name: dufs
-    image: sigoden/dufs:latest
+    image: sigoden/dufs:v0.47.0
     labels:
       - "traefik.http.routers.fs.middlewares=authelia@file,dufs-csp@file"
       - "traefik.http.services.fs.loadbalancer.server.port=5000"
@@ -224,7 +224,7 @@ services:
   # Monitoring data source for grafana
   prometheus:
     container_name: prometheus
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.17.0
     networks:
       - proxy
     labels:
@@ -243,7 +243,7 @@ services:
   # Monitoring server metrics
   node_exporter:
     container_name: node_exporter
-    image: quay.io/prometheus/node-exporter:latest
+    image: quay.io/prometheus/node-exporter:v1.13.1
     labels:
       - "traefik.enable=false"
     networks:
@@ -260,7 +260,7 @@ services:
   # Monitoring docker metrics
   cadvisor:
     container_name: cadvisor
-    image: gcr.io/cadvisor/cadvisor:latest
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
     labels:
       - "traefik.enable=false"
     networks:
@@ -277,7 +277,7 @@ services:
   # Monitoring
   grafana:
     container_name: grafana
-    image: grafana/grafana-oss:latest
+    image: grafana/grafana-oss:13.0.2
     networks:
       - proxy
     env_file:
@@ -291,7 +291,7 @@ services:
   # Monitoring log collection
   loki:
     container_name: loki
-    image: grafana/loki:latest
+    image: grafana/loki:3.7.11
     labels:
       - "traefik.http.routers.loki.middlewares=authelia@file"
     networks:
@@ -304,7 +304,7 @@ services:
   # Monitoring data collector
   alloy:
     container_name: alloy
-    image: grafana/alloy:latest
+    image: grafana/alloy:v1.23.0
     labels:
       - "traefik.http.routers.alloy.middlewares=authelia@file"
       - "traefik.http.routers.alloy.entrypoints=websecure"
