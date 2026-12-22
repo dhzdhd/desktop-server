@@ -221,6 +221,104 @@ services:
     healthcheck:
       disable: false
 
+  # Ebook library
+  books:
+    container_name: tome
+    image: ghcr.io/bndct-devops/tome:3.5.1
+    labels:
+      - "traefik.http.services.books.loadbalancer.server.port=8080"
+    environment:
+      - TOME_TELEMETRY=false
+      - TOME_PUBLIC_URL=https://books.dhzdhd.dev
+      - TOME_OIDC_ENABLED=true
+      - TOME_OIDC_ISSUER=https://auth.dhzdhd.dev
+      - TOME_OIDC_CLIENT_ID=${TOME_OIDC_CLIENT_ID}
+      - TOME_OIDC_CLIENT_SECRET=${TOME_OIDC_CLIENT_SECRET}
+      - TOME_OIDC_ADMIN_GROUP=admins
+      - TOME_OIDC_MEMBER_GROUP=users
+      - TOME_OIDC_DEFAULT_ROLE=guest
+      - TOME_OIDC_ONLY=true
+    networks:
+      - proxy
+    volumes:
+      - ./data/tome:/data
+      - ./data/tome/books:/books
+      - ./data/tome/bindery:/bindery
+    restart: unless-stopped
+
+  # Bookmarks
+  bookmarks:
+    container_name: karakeep
+    image: ghcr.io/karakeep-app/karakeep:0.36.0
+    labels:
+      - "traefik.http.services.bookmarks.loadbalancer.server.port=3000"
+    environment:
+      - DATA_DIR=/data
+      - NEXTAUTH_URL=https://bookmarks.dhzdhd.dev
+      - NEXTAUTH_SECRET=${KARAKEEP_NEXTAUTH_SECRET}
+      - MEILI_ADDR=http://meilisearch:7700
+      - MEILI_MASTER_KEY=${KARAKEEP_MEILI_MASTER_KEY}
+      - DISABLE_PASSWORD_AUTH=true
+      - OAUTH_AUTO_REDIRECT=true
+      - OAUTH_PROVIDER_NAME=Authelia
+      - OAUTH_WELLKNOWN_URL=https://auth.dhzdhd.dev/.well-known/openid-configuration
+      - OAUTH_CLIENT_ID=${KARAKEEP_OIDC_CLIENT_ID}
+      - OAUTH_CLIENT_SECRET=${KARAKEEP_OIDC_CLIENT_SECRET}
+      - OAUTH_SCOPE=openid email profile
+      - DISABLE_NEW_RELEASE_CHECK=true
+    networks:
+      - proxy
+      - internal
+    volumes:
+      - ./data/karakeep:/data
+    depends_on:
+      - meilisearch
+    restart: unless-stopped
+
+  meilisearch:
+    container_name: karakeep-meilisearch
+    image: getmeili/meilisearch:v1.15.2
+    environment:
+      - MEILI_NO_ANALYTICS=true
+      - MEILI_ENV=production
+      - MEILI_MASTER_KEY=${KARAKEEP_MEILI_MASTER_KEY}
+    networks:
+      - internal
+    volumes:
+      - ./data/karakeep/meilisearch:/meili_data
+    restart: unless-stopped
+
+  # RSS reader
+  rss:
+    container_name: miniflux
+    image: ghcr.io/miniflux/miniflux:2.3.6
+    labels:
+      - "traefik.http.services.rss.loadbalancer.server.port=8080"
+    environment:
+      - DATABASE_URL=${MINIFLUX_DATABASE_URL}
+      - RUN_MIGRATIONS=1
+      - LISTEN_ADDR=0.0.0.0:8080
+      - BASE_URL=https://rss.dhzdhd.dev
+      - HTTPS=1
+      - DISABLE_LOCAL_AUTH=1
+      - OAUTH2_PROVIDER=oidc
+      - OAUTH2_OIDC_DISCOVERY_ENDPOINT=https://auth.dhzdhd.dev
+      - OAUTH2_OIDC_PROVIDER_NAME=Authelia
+      - OAUTH2_CLIENT_ID=${MINIFLUX_OIDC_CLIENT_ID}
+      - OAUTH2_CLIENT_SECRET=${MINIFLUX_OIDC_CLIENT_SECRET}
+      - OAUTH2_REDIRECT_URL=https://rss.dhzdhd.dev/oauth2/oidc/callback
+      - OAUTH2_USER_CREATION=1
+      - OAUTH2_ADDITIONAL_SCOPES=groups
+      - OAUTH2_GROUP_CLAIM=groups
+      - OAUTH2_ADMIN_GROUP=admins
+    networks:
+      - proxy
+      - internal
+    depends_on:
+      db_postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Monitoring data source for grafana
   prometheus:
     container_name: prometheus
@@ -356,6 +454,8 @@ services:
       - ./data/traefik/letsencrypt:/backup/traefik:ro
       - ./data/homepage:/backup/homepage:ro
       - ./data/kutt:/backup/kutt:ro
+      - ./data/tome:/backup/tome:ro
+      - ./data/karakeep:/backup/karakeep:ro
       - ./data/backups:/backup/dumps:ro
       - ./.env:/backup/env/.env:ro
       - grafana_data:/backup/grafana:ro

@@ -122,6 +122,10 @@ identity_providers:
     claims_policies:
       grafana:
         id_token: ["email", "name", "groups", "preferred_username"]
+      tome:
+        id_token: ["email", "name", "groups", "preferred_username"]
+      miniflux:
+        id_token: ["email", "name", "groups", "preferred_username"]
     clients:
       - client_id: '{{ env "GF_AUTH_GENERIC_OAUTH_CLIENT_ID" }}'
         claims_policy: grafana
@@ -229,6 +233,73 @@ identity_providers:
           - "openid"
           - "profile"
           - "email"
+        grant_types:
+          - "authorization_code"
+        response_types:
+          - "code"
+        access_token_signed_response_alg: "none"
+        userinfo_signed_response_alg: "none"
+        token_endpoint_auth_method: "client_secret_basic"
+
+      - client_id: '{{ env "TOME_OIDC_CLIENT_ID" }}'
+        claims_policy: tome
+        client_name: Tome
+        client_secret: '{{ env "TOME_OIDC_CLIENT_DIGEST" }}'
+        public: false
+        authorization_policy: "two_factor"
+        require_pkce: true
+        pkce_challenge_method: "S256"
+        redirect_uris:
+          - "https://books.dhzdhd.dev/api/auth/oidc/callback"
+        scopes:
+          - "openid"
+          - "profile"
+          - "email"
+          - "groups"
+        grant_types:
+          - "authorization_code"
+        response_types:
+          - "code"
+        access_token_signed_response_alg: "none"
+        userinfo_signed_response_alg: "none"
+        token_endpoint_auth_method: "client_secret_basic"
+
+      - client_id: '{{ env "KARAKEEP_OIDC_CLIENT_ID" }}'
+        client_name: Karakeep
+        client_secret: '{{ env "KARAKEEP_OIDC_CLIENT_DIGEST" }}'
+        public: false
+        authorization_policy: "two_factor"
+        require_pkce: false
+        pkce_challenge_method: ""
+        redirect_uris:
+          - "https://bookmarks.dhzdhd.dev/api/auth/callback/custom"
+        scopes:
+          - "openid"
+          - "profile"
+          - "email"
+        grant_types:
+          - "authorization_code"
+        response_types:
+          - "code"
+        access_token_signed_response_alg: "none"
+        userinfo_signed_response_alg: "none"
+        token_endpoint_auth_method: "client_secret_basic"
+
+      - client_id: '{{ env "MINIFLUX_OIDC_CLIENT_ID" }}'
+        claims_policy: miniflux
+        client_name: Miniflux
+        client_secret: '{{ env "MINIFLUX_OIDC_CLIENT_DIGEST" }}'
+        public: false
+        authorization_policy: "two_factor"
+        require_pkce: false
+        pkce_challenge_method: ""
+        redirect_uris:
+          - "https://rss.dhzdhd.dev/oauth2/oidc/callback"
+        scopes:
+          - "openid"
+          - "profile"
+          - "email"
+          - "groups"
         grant_types:
           - "authorization_code"
         response_types:

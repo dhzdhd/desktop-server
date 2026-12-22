@@ -33,6 +33,24 @@
             container: dufs
             description: WebDAV file server
 
+      - Tome:
+            icon: mdi-book-open-variant
+            href: https://books.dhzdhd.dev
+            container: tome
+            description: Ebook library and reader
+
+      - Karakeep:
+            icon: karakeep.png
+            href: https://bookmarks.dhzdhd.dev
+            container: karakeep
+            description: Bookmarks and search
+
+      - Miniflux:
+            icon: miniflux.png
+            href: https://rss.dhzdhd.dev
+            container: miniflux
+            description: RSS reader
+
 - Monitoring:
       - Authelia:
             icon: authelia.png

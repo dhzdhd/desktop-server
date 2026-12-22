@@ -46,6 +46,7 @@ resource "random_password" "secret" {
     "authelia_db",
     "kutt_db",
     "immich_db",
+    "miniflux_db",
     "authelia_reset_jwt",
     "authelia_session",
     "authelia_storage",
@@ -59,6 +60,11 @@ resource "random_password" "secret" {
     "immich_oidc",
     "grafana_oidc",
     "papra_oidc",
+    "tome_oidc",
+    "karakeep_oidc",
+    "karakeep_nextauth",
+    "karakeep_meili",
+    "miniflux_oidc",
   ])
 
   length  = 48
@@ -79,7 +85,7 @@ locals {
   env_path   = "${path.module}/../../../.env"
   digest_dir = "${path.module}/digests"
 
-  clients   = ["vaultwarden", "kutt", "immich", "grafana", "papra"]
+  clients   = ["vaultwarden", "kutt", "immich", "grafana", "papra", "tome", "karakeep", "miniflux"]
   user_keys = ["AUTHELIA_NOTIFIER_SMTP_USERNAME", "AUTHELIA_NOTIFIER_SMTP_PASSWORD", "CF_DNS_API_TOKEN", "EMAIL"]
 
   existing_lines   = fileexists(local.env_path) ? split("\n", file(local.env_path)) : []
@@ -97,8 +103,8 @@ locals {
     POSTGRES_USER                                          = "postgres"
     POSTGRES_PASSWORD                                      = random_password.secret["postgres"].result
     POSTGRES_DB                                            = "postgres"
-    POSTGRES_MULTIPLE_DATABASES                            = "authelia,kutt,immich"
-    POSTGRES_MULTIPLE_PASSWORDS                            = join(",", [random_password.secret["authelia_db"].result, random_password.secret["kutt_db"].result, random_password.secret["immich_db"].result])
+    POSTGRES_MULTIPLE_DATABASES                            = "authelia,kutt,immich,miniflux"
+    POSTGRES_MULTIPLE_PASSWORDS                            = join(",", [random_password.secret["authelia_db"].result, random_password.secret["kutt_db"].result, random_password.secret["immich_db"].result, random_password.secret["miniflux_db"].result])
     AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET = random_password.secret["authelia_reset_jwt"].result
     AUTHELIA_SESSION_SECRET                                = random_password.secret["authelia_session"].result
     AUTHELIA_STORAGE_ENCRYPTION_KEY                        = random_password.secret["authelia_storage"].result
@@ -178,6 +184,22 @@ locals {
     PAPRA_AUTH_OIDC_CLIENT_ID     = "papra"
     PAPRA_AUTH_OIDC_CLIENT_DIGEST = replace(data.external.digest["papra"].result.digest, "$", "$$")
     PAPRA_AUTH_OIDC_CLIENT_SECRET = random_password.secret["papra_oidc"].result
+
+    TOME_OIDC_CLIENT_ID     = "tome"
+    TOME_OIDC_CLIENT_DIGEST = replace(data.external.digest["tome"].result.digest, "$", "$$")
+    TOME_OIDC_CLIENT_SECRET = random_password.secret["tome_oidc"].result
+
+    KARAKEEP_OIDC_CLIENT_ID     = "karakeep"
+    KARAKEEP_OIDC_CLIENT_DIGEST = replace(data.external.digest["karakeep"].result.digest, "$", "$$")
+    KARAKEEP_OIDC_CLIENT_SECRET = random_password.secret["karakeep_oidc"].result
+    KARAKEEP_NEXTAUTH_SECRET    = random_password.secret["karakeep_nextauth"].result
+    KARAKEEP_MEILI_MASTER_KEY   = random_password.secret["karakeep_meili"].result
+
+    MINIFLUX_OIDC_CLIENT_ID     = "miniflux"
+    MINIFLUX_OIDC_CLIENT_DIGEST = replace(data.external.digest["miniflux"].result.digest, "$", "$$")
+    MINIFLUX_OIDC_CLIENT_SECRET = random_password.secret["miniflux_oidc"].result
+    MINIFLUX_DB_PASSWORD        = random_password.secret["miniflux_db"].result
+    MINIFLUX_DATABASE_URL       = "postgres://miniflux:${random_password.secret["miniflux_db"].result}@db_postgres:5432/miniflux?sslmode=disable"
 
     BACKREST_B2_BUCKET   = b2_bucket.backups.bucket_name
     BACKREST_B2_KEY_ID   = b2_application_key.backrest.application_key_id
