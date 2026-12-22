@@ -45,6 +45,12 @@
             container: karakeep
             description: Bookmarks and search
 
+      - Kapowarr:
+            icon: kapowarr.png
+            href: https://comics.dhzdhd.dev
+            container: kapowarr
+            description: Comic library
+
       - Miniflux:
             icon: miniflux.png
             href: https://rss.dhzdhd.dev

@@ -350,6 +350,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Comic library
+  comics:
+    container_name: kapowarr
+    image: mrcas/kapowarr:v1.3.2
+    labels:
+      - "traefik.http.services.comics.loadbalancer.server.port=5656"
+      - "traefik.http.routers.comics.middlewares=authelia@file"
+    environment:
+      - PUID=0
+      - PGID=0
+      - TZ=Asia/Kolkata
+    networks:
+      - proxy
+    volumes:
+      - ./data/kapowarr/db:/app/db
+      - ./data/kapowarr/downloads:/app/temp_downloads
+      - ./data/kapowarr/comics:/comics
+    restart: unless-stopped
+
   # Monitoring data source for grafana
   prometheus:
     container_name: prometheus
@@ -498,6 +517,7 @@ services:
       - ./data/kutt:/backup/kutt:ro
       - ./data/tome:/backup/tome:ro
       - ./data/karakeep:/backup/karakeep:ro
+      - ./data/kapowarr:/backup/kapowarr:ro
       - ./data/backups:/backup/dumps:ro
       - ./.env:/backup/env/.env:ro
       - grafana_data:/backup/grafana:ro
