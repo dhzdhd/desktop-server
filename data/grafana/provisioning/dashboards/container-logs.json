@@ -7,7 +7,10 @@
   "links": [],
   "panels": [
     {
-      "datasource": "Loki",
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
       "fieldConfig": {
         "defaults": {},
         "overrides": []
@@ -26,7 +29,10 @@
       },
       "targets": [
         {
-          "datasource": "Loki",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
           "editorMode": "code",
           "expr": "{job=\"docker\", container=~\"$container\"} |= \"$search\"",
           "queryType": "range",
@@ -37,7 +43,10 @@
       "type": "logs"
     },
     {
-      "datasource": "Loki",
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -60,7 +69,10 @@
       "id": 2,
       "targets": [
         {
-          "datasource": "Loki",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
           "editorMode": "code",
           "expr": "sum by (container) (count_over_time({job=\"docker\", container=~\"$container\"} |= \"$search\" [$__interval]))",
           "queryType": "range",
@@ -78,8 +90,19 @@
   "templating": {
     "list": [
       {
-        "current": {},
-        "datasource": "Loki",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "loki",
+          "uid": "P8E80F9AEF21F6940"
+        },
         "definition": "label_values({job=\"docker\"}, container)",
         "includeAll": true,
         "label": "Container",
@@ -88,7 +111,8 @@
         "options": [],
         "query": "label_values({job=\"docker\"}, container)",
         "refresh": 2,
-        "type": "query"
+        "type": "query",
+        "allValue": ".*"
       },
       {
         "current": {
