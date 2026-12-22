@@ -10,7 +10,7 @@ loki.source.file "log_scrape" {
 }
 
 local.file_match "authelia_logs" {
-  path_targets = [{"__path__" = "/etc/alloy/authelia/*.log"}]
+  path_targets = [{"__path__" = "/etc/alloy/authelia/*.log", "job" = "authelia"}]
   sync_period  = "5s"
 }
 
@@ -20,6 +20,33 @@ loki.source.file "authelia_log_scrape" {
   tail_from_end = true
 }
 
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  labels        = {"job" = "docker"}
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.write.loki_server.receiver]
+}
+
 loki.write "loki_server" {
   endpoint {
     url = "http://loki:3100/loki/api/v1/push"
@@ -27,23 +54,17 @@ loki.write "loki_server" {
 }
 
 prometheus.scrape "node_exporter" {
-  targets = [{"__address__" = "node_exporter:9100"}]
+  targets         = [{"__address__" = "node_exporter:9100"}]
   forward_to      = [prometheus.remote_write.metrics_service.receiver]
   scrape_interval = "10s"
+  job_name        = "node_exporter"
 }
 
 prometheus.scrape "cadvisor" {
-  targets = [{"__address__" = "cadvisor:8080"}]
+  targets         = [{"__address__" = "cadvisor:8080"}]
   forward_to      = [prometheus.remote_write.metrics_service.receiver]
   scrape_interval = "10s"
-}
-
-prometheus.exporter.unix "local_system" { }
-
-prometheus.scrape "scrape_metrics" {
-  targets         = prometheus.exporter.unix.local_system.targets
-  forward_to      = [prometheus.remote_write.metrics_service.receiver]
-  scrape_interval = "10s"
+  job_name        = "cadvisor"
 }
 
 prometheus.remote_write "metrics_service" {

@@ -397,12 +397,14 @@ services:
     command: -config.file=/etc/loki/config.yaml
     volumes:
       - ./data/loki/:/etc/loki/
+      - loki_data:/loki
     restart: unless-stopped
 
   # Monitoring data collector
   alloy:
     container_name: alloy
     image: grafana/alloy:v1.23.0
+    user: "0:0"
     labels:
       - "traefik.http.routers.alloy.middlewares=authelia@file"
       - "traefik.http.routers.alloy.entrypoints=websecure"
@@ -420,6 +422,7 @@ services:
     volumes:
       - ./data/alloy/:/etc/alloy/
       - ./data/authelia:/etc/alloy/authelia:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
 
   # Backups to Backblaze B2
@@ -465,6 +468,7 @@ volumes:
   db_postgres:
   db_mysql:
   grafana_data:
+  loki_data:
   prometheus_data:
 
 networks:
