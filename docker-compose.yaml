@@ -270,6 +270,39 @@ services:
       - ./data/tome/bindery:/bindery
     restart: unless-stopped
 
+  # Comics and ebooks (Stump)
+  boooks:
+    container_name: stump
+    image: aaronleopold/stump:0.1.16
+    labels:
+      - "traefik.http.services.boooks.loadbalancer.server.port=10801"
+      - "traefik.http.routers.boooks.middlewares=sablier-stump@file"
+      - "traefik.docker.allownonrunning=true"
+      - "sablier.enable=true"
+      - "sablier.group=stump"
+    environment:
+      - PUID=0
+      - PGID=0
+      - STUMP_CONFIG_DIR=/config
+      - STUMP_TRUST_PROXY_HEADERS=true
+      - STUMP_DB_URL=${STUMP_DB_URL}
+      - STUMP_OIDC_ENABLED=true
+      - STUMP_OIDC_ISSUER_URL=https://auth.dhzdhd.dev
+      - STUMP_OIDC_CLIENT_ID=${STUMP_OIDC_CLIENT_ID}
+      - STUMP_OIDC_CLIENT_SECRET=${STUMP_OIDC_CLIENT_SECRET}
+      - STUMP_OIDC_SCOPES=openid,profile,email,groups
+      - STUMP_OIDC_DISABLE_LOCAL_AUTH=true
+    networks:
+      - proxy
+      - internal
+    depends_on:
+      - db_postgres
+    volumes:
+      - ./data/stump/config:/config
+      - ./data/tome/books:/data/books
+      - ./data/kapowarr/comics:/data/comics
+    restart: unless-stopped
+
   # Bookmarks
   bookmarks:
     container_name: karakeep
@@ -554,6 +587,7 @@ services:
       - ./data/homepage:/backup/homepage:ro
       - ./data/kutt:/backup/kutt:ro
       - ./data/tome:/backup/tome:ro
+      - ./data/stump:/backup/stump:ro
       - ./data/karakeep:/backup/karakeep:ro
       - ./data/kapowarr/db:/backup/kapowarr/db:ro
       - ./data/kapowarr/comics:/backup/kapowarr/comics:ro

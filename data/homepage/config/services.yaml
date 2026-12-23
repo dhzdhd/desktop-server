@@ -39,6 +39,12 @@
             container: tome
             description: Ebook library and reader
 
+      - Stump:
+            icon: mdi-book-open-page-variant
+            href: https://boooks.dhzdhd.dev
+            container: stump
+            description: Comics and ebooks
+
       - Karakeep:
             icon: karakeep.png
             href: https://bookmarks.dhzdhd.dev

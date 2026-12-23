@@ -9,6 +9,15 @@ http:
           blocking:
             timeout: 1m
 
+    sablier-stump:
+      plugin:
+        sablier:
+          sablierUrl: http://sablier:10000
+          group: stump
+          sessionDuration: 30m
+          blocking:
+            timeout: 1m
+
     sablier-karakeep:
       plugin:
         sablier:
