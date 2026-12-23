@@ -17,6 +17,7 @@ Docker Compose setup for a personal server on Hetzner, provisioned with OpenTofu
 | Karakeep                | `bookmarks.dhzdhd.dev`                     | Bookmarks and search (SQLite, Meilisearch)            | OIDC     |
 | Miniflux                | `rss.dhzdhd.dev`                           | RSS reader (Postgres)                                 | OIDC     |
 | Kapowarr                | `comics.dhzdhd.dev`                        | Comic library                                         | Authelia |
+| qBittorrent             | `torrents.dhzdhd.dev`                      | Torrent client                                        | Authelia |
 | Dufs                    | `fs.dhzdhd.dev`                            | WebDAV file server                                    | Authelia |
 | Grafana                 | `grafana.dhzdhd.dev`                       | Dashboards                                            | OIDC     |
 | Prometheus, Loki, Alloy | `prometheus.`, `loki.`, `alloy.dhzdhd.dev` | Metrics, logs, collector                              | Authelia |

@@ -87,6 +87,20 @@ resource "hcloud_firewall" "fw" {
     source_ips = ["0.0.0.0/0", "::/0"]
   }
 
+  rule {
+    direction  = "in"
+    protocol   = "tcp"
+    port       = "6881"
+    source_ips = ["0.0.0.0/0", "::/0"]
+  }
+
+  rule {
+    direction  = "in"
+    protocol   = "udp"
+    port       = "6881"
+    source_ips = ["0.0.0.0/0", "::/0"]
+  }
+
   apply_to {
     server = hcloud_server.vm.id
   }

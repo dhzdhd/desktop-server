@@ -51,6 +51,12 @@
             container: kapowarr
             description: Comic library
 
+      - qBittorrent:
+            icon: qbittorrent.png
+            href: https://torrents.dhzdhd.dev
+            container: qbittorrent
+            description: Torrent client
+
       - Miniflux:
             icon: miniflux.png
             href: https://rss.dhzdhd.dev

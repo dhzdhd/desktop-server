@@ -39,6 +39,7 @@ access_control:
         - "loki.dhzdhd.dev"
         - "backup.dhzdhd.dev"
         - "comics.dhzdhd.dev"
+        - "torrents.dhzdhd.dev"
       subject: "group:admins"
       policy: "two_factor"
     - domain:

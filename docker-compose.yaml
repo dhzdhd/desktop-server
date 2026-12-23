@@ -380,6 +380,30 @@ services:
       - ./data/kapowarr/db:/app/db
       - ./data/kapowarr/downloads:/app/temp_downloads
       - ./data/kapowarr/comics:/comics
+      - ./data/qbittorrent/downloads:/downloads
+    restart: unless-stopped
+
+  # Torrent client
+  torrents:
+    container_name: qbittorrent
+    image: linuxserver/qbittorrent:5.3.1
+    labels:
+      - "traefik.http.services.torrents.loadbalancer.server.port=8080"
+      - "traefik.http.routers.torrents.middlewares=authelia@file"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Kolkata
+      - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
+    ports:
+      - "6881:6881"
+      - "6881:6881/udp"
+    networks:
+      - proxy
+    volumes:
+      - ./data/qbittorrent/config:/config
+      - ./data/qbittorrent/downloads:/downloads
     restart: unless-stopped
 
   # Monitoring data source for grafana
@@ -531,6 +555,7 @@ services:
       - ./data/tome:/backup/tome:ro
       - ./data/karakeep:/backup/karakeep:ro
       - ./data/kapowarr:/backup/kapowarr:ro
+      - ./data/qbittorrent/config:/backup/qbittorrent:ro
       - ./data/backups:/backup/dumps:ro
       - ./.env:/backup/env/.env:ro
       - grafana_data:/backup/grafana:ro

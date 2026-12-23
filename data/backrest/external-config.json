@@ -31,6 +31,7 @@
         "/backup/tome",
         "/backup/karakeep",
         "/backup/kapowarr",
+        "/backup/qbittorrent",
         "/backup/dumps",
         "/backup/env",
         "/backup/grafana",
