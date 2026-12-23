@@ -139,7 +139,7 @@ groups:
           description: cAdvisor has not been scraped for 10 minutes. Alloy or cAdvisor may be down. Container-level metrics are unavailable.
         isPaused: false
 
-      - uid: memory-warning
+      - uid: memory-high
         title: Memory usage high (warning)
         condition: C
         data:
@@ -399,7 +399,7 @@ groups:
           description: Average CPU usage over 90% for 5 minutes. Containers may be unresponsive.
         isPaused: false
 
-      - uid: storage-warning
+      - uid: disk-space-low
         title: Free disk space low (warning)
         condition: C
         data:
