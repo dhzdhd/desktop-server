@@ -266,6 +266,7 @@ services:
     volumes:
       - ./data/tome:/data
       - ./data/tome/books:/books
+      - ./data/kapowarr/comics:/books/comics
       - ./data/tome/bindery:/bindery
     restart: unless-stopped
 
