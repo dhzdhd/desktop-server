@@ -5,13 +5,17 @@ groups:
     folder: Server
     interval: 1m
     rules:
+      # The two "metrics missing" rules used to use absent(up{...}) with noDataState
+      # NoData, which produced the recurring "[DatasourceNoData] ... for 2m"
+      # notifications. absent_over_time + noDataState OK keeps them silent unless
+      # the exporter has genuinely been gone for 10 minutes.
       - uid: host-metrics-missing
         title: Host metrics missing
         condition: C
         data:
           - refId: A
             relativeTimeRange:
-              from: 300
+              from: 900
               to: 0
             datasourceUid: PBFA97CFB590B2093
             model:
@@ -19,7 +23,7 @@ groups:
                 type: prometheus
                 uid: PBFA97CFB590B2093
               editorMode: code
-              expr: absent(up{job="node_exporter"})
+              expr: absent_over_time(up{job="node_exporter"}[10m])
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -60,14 +64,14 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: NoData
-        execErrState: Alerting
+        noDataState: OK
+        execErrState: OK
         for: 2m
         labels:
           severity: critical
         annotations:
-          summary: node_exporter has not been scraped for 2 minutes
-          description: Alloy or node_exporter may be down. Check the metal exporter and the Alloy container.
+          summary: Host metrics missing for 10 minutes
+          description: node_exporter has not been scraped for 10 minutes. Alloy or the exporter may be down.
         isPaused: false
 
       - uid: container-metrics-missing
@@ -76,7 +80,7 @@ groups:
         data:
           - refId: A
             relativeTimeRange:
-              from: 300
+              from: 900
               to: 0
             datasourceUid: PBFA97CFB590B2093
             model:
@@ -84,7 +88,7 @@ groups:
                 type: prometheus
                 uid: PBFA97CFB590B2093
               editorMode: code
-              expr: absent(up{job="cadvisor"})
+              expr: absent_over_time(up{job="cadvisor"}[10m])
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -125,18 +129,18 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: NoData
-        execErrState: Alerting
+        noDataState: OK
+        execErrState: OK
         for: 2m
         labels:
           severity: critical
         annotations:
-          summary: cAdvisor has not been scraped for 2 minutes
-          description: Alloy or cAdvisor may be down. Container-level metrics are unavailable.
+          summary: Container metrics missing for 10 minutes
+          description: cAdvisor has not been scraped for 10 minutes. Alloy or cAdvisor may be down. Container-level metrics are unavailable.
         isPaused: false
 
-      - uid: disk-space-low
-        title: Disk space low
+      - uid: memory-warning
+        title: Memory usage high (warning)
         condition: C
         data:
           - refId: A
@@ -149,7 +153,72 @@ groups:
                 type: prometheus
                 uid: PBFA97CFB590B2093
               editorMode: code
-              expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"})
+              expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [75]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Memory usage above 75%
+          description: The server is using more than 75% of its memory. A container may be leaking or over-provisioned.
+        isPaused: false
+
+      - uid: memory-critical
+        title: Memory usage critical
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              editorMode: code
+              expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -192,16 +261,16 @@ groups:
               type: threshold
         noDataState: NoData
         execErrState: Error
-        for: 10m
+        for: 5m
         labels:
-          severity: warning
+          severity: critical
         annotations:
-          summary: Root filesystem is more than 85% full
-          description: Free space on / is below 15%. Docker images, logs, or backups may be filling the disk.
+          summary: Memory usage above 85%
+          description: The server is critically low on memory. OOM kills are likely; consider restarting heavy containers.
         isPaused: false
 
-      - uid: memory-high
-        title: Memory usage high
+      - uid: cpu-warning
+        title: CPU usage high (warning)
         condition: C
         data:
           - refId: A
@@ -214,7 +283,72 @@ groups:
                 type: prometheus
                 uid: PBFA97CFB590B2093
               editorMode: code
-              expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+              expr: 100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [80]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: CPU usage above 80%
+          description: Average CPU usage over 80% for 5 minutes. A task (scan, extraction, backup) may be saturating the 2 vCPUs.
+        isPaused: false
+
+      - uid: cpu-critical
+        title: CPU usage critical
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              editorMode: code
+              expr: 100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -257,10 +391,339 @@ groups:
               type: threshold
         noDataState: NoData
         execErrState: Error
-        for: 10m
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: CPU usage above 90%
+          description: Average CPU usage over 90% for 5 minutes. Containers may be unresponsive.
+        isPaused: false
+
+      - uid: storage-warning
+        title: Free disk space low (warning)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              editorMode: code
+              expr: node_filesystem_avail_bytes{fstype=~"ext4|xfs",mountpoint!~"/etc/(hosts|hostname|resolv.conf)"} / 1073741824
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [10]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 5m
         labels:
           severity: warning
         annotations:
-          summary: Memory usage above 90% for 10 minutes
-          description: The server is running low on available memory. A container may be leaking or over-provisioned.
+          summary: Less than 10 GiB free on {{ $labels.mountpoint }}
+          description: Free space dropped below 10 GiB. Docker images, logs, or downloads may be filling the disk.
+        isPaused: false
+
+      - uid: storage-critical
+        title: Free disk space critical
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              editorMode: code
+              expr: node_filesystem_avail_bytes{fstype=~"ext4|xfs",mountpoint!~"/etc/(hosts|hostname|resolv.conf)"} / 1073741824
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [5]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Less than 5 GiB free on {{ $labels.mountpoint }}
+          description: Free space dropped below 5 GiB. Deploys and backups will start failing; free space now.
+        isPaused: false
+
+      - uid: container-down
+        title: Container stopped unexpectedly
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              editorMode: code
+              # Containers that must always run (Sablier-managed groups are covered
+              # by the "sablier-sleep" rule instead). Add new always-on services here.
+              expr: time() - container_last_seen{container_label_com_docker_compose_service=~"traefik|db_postgres|redis|auth|sablier|home|doc|vault|link|fs|rss|flaresolverr|comics|torrents|prometheus|node_exporter|cadvisor|grafana|loki|alloy|backup"}
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [600]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Container {{ $labels.name }} has been down for over 10 minutes
+          description: This container is expected to always run. Check `docker logs {{ $labels.name }}` and whether it is restarting.
+        isPaused: false
+
+      - uid: sablier-sleep
+        title: Sablier-managed container sleeping
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              editorMode: code
+              # Container state of the Sablier groups: a running container keeps
+              # updating container_last_seen; a stopped one freezes.
+              expr: time() - container_last_seen{container_label_com_docker_compose_service=~"books|boooks|bookmarks|meilisearch|media"}
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [300]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 1m
+        labels:
+          severity: info
+        annotations:
+          summary: Sablier stopped {{ $labels.name }}
+          description: The container is asleep (Sablier idles it after inactivity) and this alert resolves once it starts again. If it was not Sablier, the container may have crashed - check its logs.
+        isPaused: false
+
+      - uid: log-errors
+        title: Error-level log lines
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: P8E80F9AEF21F6940
+            model:
+              datasource:
+                type: loki
+                uid: P8E80F9AEF21F6940
+              editorMode: code
+              # Matches error levels (logfmt level=error, JSON "level":"error")
+              # and literal upper-case ERROR; plain `error` substrings are too
+              # noisy (they appear inside info/warn messages).
+              expr: 'sum(count_over_time({job=~"docker|authelia"} |~ `(?i:level[=:]"?error)|\bERROR\b` [5m]))'
+              queryType: range
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [3]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: OK
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 3 error-level log lines in 5 minutes
+          description: Check Loki for container="..." to find the source. Threshold is tunable if this proves noisy.
         isPaused: false
