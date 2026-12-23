@@ -22,7 +22,7 @@ Docker Compose setup for a personal server on Hetzner, provisioned with OpenTofu
 | Prometheus, Loki, Alloy | `prometheus.`, `loki.`, `alloy.dhzdhd.dev` | Metrics, logs, collector                              | Authelia |
 | Backrest                | `backup.dhzdhd.dev`                        | Backup UI and scheduler (restic to B2)                | Authelia |
 
-Supporting containers: Postgres (Authelia, Kutt, Immich, Miniflux databases), Redis, Meilisearch (for Karakeep), Sablier (on-demand container start/stop), node_exporter, cAdvisor.
+Supporting containers: Postgres (Authelia, Kutt, Immich, Miniflux databases), Redis, Meilisearch (for Karakeep), Sablier (on-demand container start/stop), FlareSolverr (Cloudflare challenge solver for Kapowarr), node_exporter, cAdvisor.
 
 ## Setup
 

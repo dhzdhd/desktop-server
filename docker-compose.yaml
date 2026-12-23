@@ -350,6 +350,19 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Cloudflare challenge solver for Kapowarr
+  flaresolverr:
+    container_name: flaresolverr
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
+    environment:
+      - TZ=Asia/Kolkata
+      - LOG_LEVEL=info
+    labels:
+      - "traefik.enable=false"
+    networks:
+      - proxy
+    restart: unless-stopped
+
   # Comic library
   comics:
     container_name: kapowarr
