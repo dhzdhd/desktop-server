@@ -515,6 +515,21 @@ services:
 
     restart: unless-stopped
 
+  # Relay Discord alert notifications as embeds
+  alert-relay:
+    container_name: alert-relay
+    image: python:3.12.9-alpine
+    labels:
+      - "traefik.enable=false"
+    environment:
+      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
+    networks:
+      - proxy
+    volumes:
+      - ./data/alert-relay/relay.py:/app/relay.py:ro
+    command: ["python", "/app/relay.py"]
+    restart: unless-stopped
+
   # Monitoring log collection
   loki:
     container_name: loki

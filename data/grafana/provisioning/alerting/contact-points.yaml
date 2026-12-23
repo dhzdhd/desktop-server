@@ -9,8 +9,9 @@ contactPoints:
           addresses: ${AUTHELIA_NOTIFIER_SMTP_USERNAME}
           singleEmail: false
         disableResolveMessage: false
-      - uid: admin-discord
-        type: discord
+      - uid: admin-discord-relay
+        type: webhook
         settings:
-          url: ${DISCORD_WEBHOOK_URL}
+          url: http://alert-relay:8000/grafana
+          maxAlerts: 10
         disableResolveMessage: false
