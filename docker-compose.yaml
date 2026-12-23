@@ -555,7 +555,8 @@ services:
       - ./data/kutt:/backup/kutt:ro
       - ./data/tome:/backup/tome:ro
       - ./data/karakeep:/backup/karakeep:ro
-      - ./data/kapowarr:/backup/kapowarr:ro
+      - ./data/kapowarr/db:/backup/kapowarr/db:ro
+      - ./data/kapowarr/comics:/backup/kapowarr/comics:ro
       - ./data/qbittorrent/config:/backup/qbittorrent:ro
       - ./data/backups:/backup/dumps:ro
       - ./.env:/backup/env/.env:ro
