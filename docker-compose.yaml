@@ -468,7 +468,7 @@ services:
     networks:
       - metrics
     command:
-      - "--path.rootfs=/host"
+      - "--path.rootfs=/rootfs"
     pid: host
     restart: unless-stopped
     volumes:
