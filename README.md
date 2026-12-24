@@ -1,4 +1,4 @@
-# desktop-server
+# hearth
 
 Docker Compose setup for a personal server on Hetzner, provisioned with OpenTofu, configured with Ansible, and backed up to Backblaze B2.
 

@@ -26,27 +26,55 @@ templates:
             {{- $icon = "ℹ️" -}}
           {{- end -}}
           {{- $name := or (index $a.Labels "alertname") "Alert" -}}
+          {{- $subject := "" -}}
+          {{- if and $a.Labels.name (ne $a.Labels.name "") -}}
+            {{- $subject = $a.Labels.name -}}
+          {{- else if and $a.Labels.instance (ne $a.Labels.instance "") -}}
+            {{- $subject = $a.Labels.instance -}}
+          {{- end -}}
           {{- $title := printf "%s %s" $icon $name -}}
+          {{- if $subject -}}
+            {{- $title = printf "%s — %s" $title $subject -}}
+          {{- end -}}
           {{- if eq $status "resolved" -}}
             {{- $title = printf "%s (resolved)" $title -}}
           {{- end -}}
-          {{- $desc := or $a.Annotations.summary $a.Annotations.description "No summary" -}}
+          {{- $desc := or $a.Annotations.summary $a.Annotations.description "" -}}
           {{- $fields := coll.Slice -}}
-          {{- $fields = coll.Append (coll.Dict "name" "Severity" "value" $severity "inline" true) $fields -}}
-          {{- if $a.Labels.instance -}}
-            {{- $fields = coll.Append (coll.Dict "name" "Instance" "value" $a.Labels.instance "inline" true) $fields -}}
-          {{- else if $a.Labels.name -}}
-            {{- $fields = coll.Append (coll.Dict "name" "Container" "value" $a.Labels.name "inline" true) $fields -}}
+          {{- if $a.Annotations.description -}}
+            {{- if ne $a.Annotations.description $desc -}}
+              {{- $fields = coll.Append (coll.Dict "name" "Details" "value" $a.Annotations.description "inline" false) $fields -}}
+            {{- end -}}
           {{- end -}}
-          {{- if $a.ValueString -}}
-            {{- $fields = coll.Append (coll.Dict "name" "Value" "value" $a.ValueString "inline" false) $fields -}}
+          {{- $val := "" -}}
+          {{- if $a.Values -}}
+            {{- $parts := coll.Slice -}}
+            {{- range $k, $v := $a.Values -}}
+              {{- $parts = coll.Append (printf "%.2f" $v) $parts -}}
+            {{- end -}}
+            {{- if gt (len $parts) 0 -}}
+              {{- $val = index $parts 0 -}}
+            {{- end -}}
+          {{- end -}}
+          {{- if and (eq $val "") $a.ValueString -}}
+            {{- $val = $a.ValueString -}}
+          {{- end -}}
+          {{- if $val -}}
+            {{- $fields = coll.Append (coll.Dict "name" "Current value" "value" (printf "`%s`" $val) "inline" true) $fields -}}
           {{- end -}}
           {{- $link := $a.DashboardURL -}}
           {{- if not $link -}}{{- $link = $a.PanelURL -}}{{- end -}}
           {{- if not $link -}}{{- $link = $a.GeneratorURL -}}{{- end -}}
-          {{- $embed := coll.Dict "title" $title "description" $desc "color" $color "fields" $fields -}}
+          {{- $embed := coll.Dict "title" $title "color" $color "fields" $fields -}}
+          {{- if $desc -}}
+            {{- $embed = coll.Dict "title" $title "description" $desc "color" $color "fields" $fields -}}
+          {{- end -}}
           {{- if $link -}}
-            {{- $embed = coll.Dict "title" $title "url" $link "description" $desc "color" $color "fields" $fields -}}
+            {{- if $desc -}}
+              {{- $embed = coll.Dict "title" $title "url" $link "description" $desc "color" $color "fields" $fields -}}
+            {{- else -}}
+              {{- $embed = coll.Dict "title" $title "url" $link "color" $color "fields" $fields -}}
+            {{- end -}}
           {{- end -}}
           {{- $embeds = coll.Append $embed $embeds -}}
         {{- end -}}
@@ -57,16 +85,16 @@ templates:
         {{- $first := index .Alerts 0 -}}
         {{- $buttons := coll.Slice -}}
         {{- if $first.DashboardURL -}}
-          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "Dashboard" "url" $first.DashboardURL) $buttons -}}
+          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "Open dashboard" "url" $first.DashboardURL) $buttons -}}
         {{- end -}}
         {{- if $first.PanelURL -}}
-          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "Panel" "url" $first.PanelURL) $buttons -}}
+          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "Open panel" "url" $first.PanelURL) $buttons -}}
+        {{- end -}}
+        {{- if $first.GeneratorURL -}}
+          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "View alert rule" "url" $first.GeneratorURL) $buttons -}}
         {{- end -}}
         {{- if $first.SilenceURL -}}
           {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "Silence" "url" $first.SilenceURL) $buttons -}}
-        {{- end -}}
-        {{- if $first.GeneratorURL -}}
-          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "View rule" "url" $first.GeneratorURL) $buttons -}}
         {{- end -}}
         {{- if gt (len $buttons) 0 -}}
           {{- $components = coll.Append (coll.Dict "type" 1 "components" $buttons) $components -}}
