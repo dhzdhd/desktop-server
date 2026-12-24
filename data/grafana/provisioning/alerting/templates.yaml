@@ -1,0 +1,81 @@
+apiVersion: 1
+
+templates:
+  - orgId: 1
+    name: discord.message
+    template: |
+      {{ define "discord.message" -}}
+      {{- $embeds := coll.Slice -}}
+      {{- range $i, $a := .Alerts -}}
+        {{- if lt $i 10 -}}
+          {{- $status := $a.Status -}}
+          {{- $severity := or (index $a.Labels "severity") "info" -}}
+          {{- $color := 10070709 -}}
+          {{- $icon := "🔔" -}}
+          {{- if eq $status "resolved" -}}
+            {{- $color = 5763719 -}}
+            {{- $icon = "✅" -}}
+          {{- else if eq $severity "critical" -}}
+            {{- $color = 15548997 -}}
+            {{- $icon = "🔥" -}}
+          {{- else if eq $severity "warning" -}}
+            {{- $color = 16105539 -}}
+            {{- $icon = "⚠️" -}}
+          {{- else -}}
+            {{- $color = 3447003 -}}
+            {{- $icon = "ℹ️" -}}
+          {{- end -}}
+          {{- $name := or (index $a.Labels "alertname") "Alert" -}}
+          {{- $title := printf "%s %s" $icon $name -}}
+          {{- if eq $status "resolved" -}}
+            {{- $title = printf "%s (resolved)" $title -}}
+          {{- end -}}
+          {{- $desc := or $a.Annotations.summary $a.Annotations.description "No summary" -}}
+          {{- $fields := coll.Slice -}}
+          {{- $fields = coll.Append (coll.Dict "name" "Severity" "value" $severity "inline" true) $fields -}}
+          {{- if $a.Labels.instance -}}
+            {{- $fields = coll.Append (coll.Dict "name" "Instance" "value" $a.Labels.instance "inline" true) $fields -}}
+          {{- else if $a.Labels.name -}}
+            {{- $fields = coll.Append (coll.Dict "name" "Container" "value" $a.Labels.name "inline" true) $fields -}}
+          {{- end -}}
+          {{- if $a.ValueString -}}
+            {{- $fields = coll.Append (coll.Dict "name" "Value" "value" $a.ValueString "inline" false) $fields -}}
+          {{- end -}}
+          {{- $link := $a.DashboardURL -}}
+          {{- if not $link -}}{{- $link = $a.PanelURL -}}{{- end -}}
+          {{- if not $link -}}{{- $link = $a.GeneratorURL -}}{{- end -}}
+          {{- $embed := coll.Dict "title" $title "description" $desc "color" $color "fields" $fields -}}
+          {{- if $link -}}
+            {{- $embed = coll.Dict "title" $title "url" $link "description" $desc "color" $color "fields" $fields -}}
+          {{- end -}}
+          {{- $embeds = coll.Append $embed $embeds -}}
+        {{- end -}}
+      {{- end -}}
+
+      {{- $components := coll.Slice -}}
+      {{- if gt (len .Alerts) 0 -}}
+        {{- $first := index .Alerts 0 -}}
+        {{- $buttons := coll.Slice -}}
+        {{- if $first.DashboardURL -}}
+          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "Dashboard" "url" $first.DashboardURL) $buttons -}}
+        {{- end -}}
+        {{- if $first.PanelURL -}}
+          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "Panel" "url" $first.PanelURL) $buttons -}}
+        {{- end -}}
+        {{- if $first.SilenceURL -}}
+          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "Silence" "url" $first.SilenceURL) $buttons -}}
+        {{- end -}}
+        {{- if $first.GeneratorURL -}}
+          {{- $buttons = coll.Append (coll.Dict "type" 2 "style" 5 "label" "View rule" "url" $first.GeneratorURL) $buttons -}}
+        {{- end -}}
+        {{- if gt (len $buttons) 0 -}}
+          {{- $components = coll.Append (coll.Dict "type" 1 "components" $buttons) $components -}}
+        {{- end -}}
+      {{- end -}}
+
+      {{- $payload := coll.Dict "username" "Grafana" "embeds" $embeds -}}
+      {{- if gt (len $components) 0 -}}
+        {{- $payload = coll.Dict "username" "Grafana" "embeds" $embeds "components" $components -}}
+      {{- end -}}
+      {{- $payload | data.ToJSON -}}
+      {{- end }}

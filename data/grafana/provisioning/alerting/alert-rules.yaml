@@ -545,7 +545,7 @@ groups:
               editorMode: code
               # Containers that must always run (Sablier-managed groups are covered
               # by the "sablier-sleep" rule instead). Add new always-on services here.
-              expr: time() - container_last_seen{container_label_com_docker_compose_service=~"traefik|db_postgres|redis|auth|sablier|home|doc|vault|link|fs|rss|flaresolverr|comics|torrents|prometheus|node_exporter|cadvisor|grafana|loki|alloy|backup|alert-relay"}
+              expr: time() - container_last_seen{container_label_com_docker_compose_service=~"traefik|db_postgres|redis|auth|sablier|home|doc|vault|link|fs|rss|flaresolverr|comics|torrents|prometheus|node_exporter|cadvisor|grafana|loki|alloy|backup"}
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200

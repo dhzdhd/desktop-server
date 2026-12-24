@@ -45,10 +45,6 @@ data/grafana/provisioning/*
 !data/grafana/provisioning/alerting/
 !data/grafana/provisioning/plugins/
 
-# Alert relay
-!data/alert-relay/
-data/alert-relay/*
-!data/alert-relay/relay.py
 
 .terraform/
 *.tfstate*
