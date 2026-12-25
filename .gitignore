@@ -45,6 +45,11 @@ data/grafana/provisioning/*
 !data/grafana/provisioning/alerting/
 !data/grafana/provisioning/plugins/
 
+# OliveTin
+!data/olivetin/
+data/olivetin/*
+!data/olivetin/scripts/
+
 
 .terraform/
 *.tfstate*

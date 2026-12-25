@@ -33,6 +33,12 @@
             container: dufs
             description: WebDAV file server
 
+      - Automate:
+            icon: mdi-robot
+            href: https://automate.dhzdhd.dev
+            container: olivetin
+            description: Workflows and scheduled jobs
+
       - Tome:
             icon: mdi-book-open-variant
             href: https://books.dhzdhd.dev

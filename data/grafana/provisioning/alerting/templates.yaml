@@ -59,8 +59,18 @@ templates:
           {{- if and (eq $val "") $a.ValueString -}}
             {{- $val = $a.ValueString -}}
           {{- end -}}
-          {{- if $val -}}
+          {{- if and $val (ne $val "[no value]") (ne $val "[no data]") -}}
             {{- $fields = coll.Append (coll.Dict "name" "Current value" "value" (printf "`%s`" $val) "inline" true) $fields -}}
+          {{- end -}}
+          {{- if $a.Labels.mountpoint -}}
+            {{- $fields = coll.Append (coll.Dict "name" "Mount" "value" $a.Labels.mountpoint "inline" true) $fields -}}
+          {{- end -}}
+          {{- if $a.Fingerprint -}}
+            {{- $fp := $a.Fingerprint -}}
+            {{- if gt (len $fp) 8 -}}
+              {{- $fp = printf "%.8s" $fp -}}
+            {{- end -}}
+            {{- $fields = coll.Append (coll.Dict "name" "Alert ID" "value" (printf "`%s`" $fp) "inline" true) $fields -}}
           {{- end -}}
           {{- $link := $a.DashboardURL -}}
           {{- if not $link -}}{{- $link = $a.PanelURL -}}{{- end -}}

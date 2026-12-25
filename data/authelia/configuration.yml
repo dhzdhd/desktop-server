@@ -128,6 +128,8 @@ identity_providers:
         id_token: ["email", "name", "groups", "preferred_username"]
       stump:
         id_token: ["email", "name", "groups", "preferred_username"]
+      olivetin:
+        id_token: ["email", "name", "groups", "preferred_username"]
       miniflux:
         id_token: ["email", "name", "groups", "preferred_username"]
     clients:
@@ -276,6 +278,27 @@ identity_providers:
         authorization_policy: "two_factor"
         redirect_uris:
           - "https://boooks.dhzdhd.dev/api/v2/auth/oidc/callback"
+        scopes:
+          - "openid"
+          - "profile"
+          - "email"
+          - "groups"
+        grant_types:
+          - "authorization_code"
+        response_types:
+          - "code"
+        access_token_signed_response_alg: "none"
+        userinfo_signed_response_alg: "none"
+        token_endpoint_auth_method: "client_secret_basic"
+
+      - client_id: '{{ env "OLIVETIN_OIDC_CLIENT_ID" }}'
+        claims_policy: olivetin
+        client_name: OliveTin
+        client_secret: '{{ env "OLIVETIN_OIDC_CLIENT_DIGEST" }}'
+        public: false
+        authorization_policy: "two_factor"
+        redirect_uris:
+          - "https://automate.dhzdhd.dev/oauth/callback"
         scopes:
           - "openid"
           - "profile"

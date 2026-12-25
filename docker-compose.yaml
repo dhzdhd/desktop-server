@@ -515,6 +515,20 @@ services:
 
     restart: unless-stopped
 
+  # Workflow/schedule runner (OliveTin)
+  automate:
+    container_name: olivetin
+    image: jamesread/olivetin:3000.24.3
+    labels:
+      - "traefik.http.services.automate.loadbalancer.server.port=1337"
+    env_file:
+      - .env
+    networks:
+      - proxy
+    volumes:
+      - ./data/olivetin:/config
+    restart: unless-stopped
+
   # Monitoring log collection
   loki:
     container_name: loki
@@ -588,6 +602,7 @@ services:
       - ./data/kutt:/backup/kutt:ro
       - ./data/tome:/backup/tome:ro
       - ./data/stump:/backup/stump:ro
+      - ./data/olivetin:/backup/olivetin:ro
       - ./data/karakeep:/backup/karakeep:ro
       - ./data/kapowarr/db:/backup/kapowarr/db:ro
       - ./data/kapowarr/comics:/backup/kapowarr/comics:ro

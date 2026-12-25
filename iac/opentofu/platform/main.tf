@@ -67,6 +67,7 @@ resource "random_password" "secret" {
     "miniflux_oidc",
     "stump_oidc",
     "stump_db",
+    "olivetin_oidc",
   ])
 
   length  = 48
@@ -87,7 +88,7 @@ locals {
   env_path   = "${path.module}/../../../.env"
   digest_dir = "${path.module}/digests"
 
-  clients   = ["vaultwarden", "kutt", "immich", "grafana", "papra", "tome", "karakeep", "miniflux", "stump"]
+  clients   = ["vaultwarden", "kutt", "immich", "grafana", "papra", "tome", "karakeep", "miniflux", "stump", "olivetin"]
   user_keys = ["AUTHELIA_NOTIFIER_SMTP_USERNAME", "AUTHELIA_NOTIFIER_SMTP_PASSWORD", "CF_DNS_API_TOKEN", "EMAIL"]
 
   existing_lines   = fileexists(local.env_path) ? split("\n", file(local.env_path)) : []
@@ -208,6 +209,10 @@ locals {
     STUMP_OIDC_CLIENT_SECRET = random_password.secret["stump_oidc"].result
     STUMP_DB_PASSWORD        = random_password.secret["stump_db"].result
     STUMP_DB_URL             = "postgres://stump:${random_password.secret["stump_db"].result}@db_postgres:5432/stump?sslmode=disable"
+
+    OLIVETIN_OIDC_CLIENT_ID     = "olivetin"
+    OLIVETIN_OIDC_CLIENT_DIGEST = replace(data.external.digest["olivetin"].result.digest, "$", "$$")
+    OLIVETIN_OIDC_CLIENT_SECRET = random_password.secret["olivetin_oidc"].result
 
     BACKREST_B2_BUCKET   = b2_bucket.backups.bucket_name
     BACKREST_B2_KEY_ID   = b2_application_key.backrest.application_key_id

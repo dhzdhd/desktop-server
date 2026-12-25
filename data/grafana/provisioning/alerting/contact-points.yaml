@@ -12,9 +12,10 @@ contactPoints:
       - uid: admin-discord-webhook
         type: webhook
         settings:
-          url: ${DISCORD_WEBHOOK_URL}
+          url: https://discord.com/api/v10/channels/${DISCORD_CHANNEL_ID}/messages
           httpMethod: POST
-          maxAlerts: '0'
+          authorization_scheme: Bot
+          authorization_credentials: ${DISCORD_BOT_TOKEN}
           payload:
             template: '{{ template "discord.message" . }}'
         disableResolveMessage: false
