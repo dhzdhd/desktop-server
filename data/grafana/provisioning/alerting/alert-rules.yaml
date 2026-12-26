@@ -176,7 +176,7 @@ groups:
         conditions:
         - evaluator:
             params:
-            - 75
+            - 80
             type: gt
           operator:
             type: and
@@ -201,8 +201,8 @@ groups:
     labels:
       severity: warning
     annotations:
-      summary: Memory usage above 75%
-      description: The server is using more than 75% of its memory. A container may be leaking or over-provisioned.
+      summary: Memory usage above 80%
+      description: The server is using more than 80% of its memory. A container may be leaking or over-provisioned.
     isPaused: false
   - uid: memory-critical
     title: Memory usage critical
@@ -242,7 +242,7 @@ groups:
         conditions:
         - evaluator:
             params:
-            - 85
+            - 90
             type: gt
           operator:
             type: and
@@ -267,7 +267,7 @@ groups:
     labels:
       severity: critical
     annotations:
-      summary: Memory usage above 85%
+      summary: Memory usage above 90%
       description: The server is critically low on memory. OOM kills are likely; consider restarting heavy containers.
     isPaused: false
   - uid: cpu-warning
